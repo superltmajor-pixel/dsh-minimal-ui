@@ -99,7 +99,9 @@ plugin.apply(ctx);
 
 assert.ok(registered.includes('shell.overlay'), 'overlay style cell must register');
 assert.ok(registered.includes('sidebar.footer.action#local-minimal-ui-theme-toggle'), 'theme cell must register');
-assert.ok(registered.includes('sidebar.right.tab.guide.actions#local-minimal-ui-guide-fold'), 'fold cell must register');
+// The guide fold is switched off on request: no registry probe, no menu cell, no hiding style.
+assert.match(source, /const GUIDE_FOLD_ENABLED = false;/, 'guide fold must stay switched off');
+assert.ok(!registered.includes('sidebar.right.tab.guide.actions#local-minimal-ui-guide-fold'), 'fold cell must stay unregistered while switched off');
 assert.ok(registered.includes('conversation.input.left#local-minimal-ui-stats'), 'stats cell must register');
 
 // Missing optional services must schedule probes, not throw, and must stay bounded.

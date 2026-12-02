@@ -30,7 +30,36 @@ window.__ModuleLoader__.load({
     try { globalThis.__minimalUiMark = bootMark; } catch (error) {}
     const React = require('react');
     bootMark('factory:react', typeof React);
-    // Scoped to the verified 0.2.1-rc.5 host modules. Unknown markup is left alone.
+    // The permission picker uses the same SVG in its trigger and its portalled menu.
+    // Match a distinct native path so custom presets and unrelated menu icons stay intact.
+    const permissionIcons = [
+      { // Read only: eye.
+        nativePath: 'M5.08545 8.13775L7.18455',
+        artwork: '<path d="M2.5 10c1.8-3.1 4.3-4.8 7.5-4.8s5.7 1.7 7.5 4.8c-1.8 3.1-4.3 4.8-7.5 4.8S4.3 13.1 2.5 10Z"/><circle cx="10" cy="10" r="2"/>',
+      },
+      { // Workspace write: folder and pencil.
+        nativePath: 'M6.4209 1.68067C7.43922',
+        artwork: '<path d="M8.3 15.5H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5h3.5l2 2H16A1.5 1.5 0 0 1 17.5 8"/><path d="m10 16.5.6-3.1 4.9-4.9 2.5 2.5-4.9 4.9-3.1.6Z"/>',
+      },
+      { // Full access: shield with a warning mark.
+        nativePath: 'M8 4.39209V9.89209',
+        artwork: '<path d="M10 2.8 16 5v4.3c0 3.5-2.3 6.1-6 7.9-3.7-1.8-6-4.4-6-7.9V5l6-2.2Z"/><path d="M10 6.6v4.2m0 2.7h.01"/>',
+      },
+      { // Auto review: scan brackets and check.
+        nativePath: 'M5.75 10.15L8 4.95L10.25',
+        artwork: '<path d="M7 3.5H5a1.5 1.5 0 0 0-1.5 1.5v2m9.5-3.5h2A1.5 1.5 0 0 1 16.5 5v2M3.5 13v2A1.5 1.5 0 0 0 5 16.5h2m9.5-3.5v2a1.5 1.5 0 0 1-1.5 1.5h-2M7.5 10l1.7 1.7 3.4-3.4"/>',
+      },
+    ];
+    const permissionIconHost = ':is(._86kJGG_triggerIcon, button[role="menuitem"] > ._itemIcon_70kcw_233)';
+    const permissionIconRules = permissionIcons.map(({ nativePath, artwork }) => {
+      const selector = `${permissionIconHost}:has(> svg > path[d^="${nativePath}"])`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${artwork}</svg>`;
+      return { selector, mask: `url("data:image/svg+xml,${encodeURIComponent(svg)}")` };
+    });
+    const knownPermissionIcon = `:is(${permissionIconRules.map(({ selector }) => selector).join(', ')})`;
+    const foldableTools = '.GRgSLq_tools > :not([hidden], .GRgSLq_add, :has(.GRgSLq_add))';
+    const activeComposerSeat = ':is([data-phase="active"], .an3WzG_embeddedBody[data-content-phase="active"]) [data-composer-seat]:not([data-ann-expanded-composer]):has(.an3WzG_composerStack .GRgSLq_root)';
+    // Scoped to the verified host modules. Unknown markup is left alone.
     const css = `
 /* Typography: keep the crisp Segoe UI for Latin, swap the heavy Microsoft YaHei for
    the locally installed Noto Sans SC, and lift the body/code size a notch. The host
@@ -86,20 +115,28 @@ table, th, td { font-variant-numeric: tabular-nums; }
   -webkit-backdrop-filter: none !important;
   opacity: 1;
 }
-/* Send: the filled blue disc competes with the reply it is about to send. Draw the arrow
-   in the theme ink and show a ring only while the pointer is on it. The glyph is an inline
-   SVG on currentColor, so colour alone switches light/dark ink. */
-.GRgSLq_primary {
+/* Composer action: neutral feedback on hover, a separate keyboard focus indicator. */
+[data-composer-card] .GRgSLq_primary {
   background: transparent;
   color: var(--dsw-alias-label-primary);
-  transition: box-shadow 120ms ease, color 120ms ease, background-color 120ms ease;
+  transition: background-color 120ms ease;
 }
-.GRgSLq_primary:hover:not(:disabled) {
-  background: transparent;
-  color: var(--dsw-alias-label-primary);
-  box-shadow: inset 0 0 0 1.5px var(--dsw-alias-button-info-fill);
+@media (hover: hover) {
+  [data-composer-card] .GRgSLq_primary:hover:not(:disabled) {
+    background-color: color-mix(in srgb, currentColor 11%, transparent);
+  }
 }
-.GRgSLq_primary:disabled { color: var(--dsw-alias-label-tertiary); }
+[data-composer-card] .GRgSLq_primary:active:not(:disabled) {
+  background-color: color-mix(in srgb, currentColor 18%, transparent);
+}
+[data-composer-card] .GRgSLq_primary:focus-visible {
+  outline: 1.5px solid currentColor;
+  outline-offset: 2px;
+}
+[data-composer-card] .GRgSLq_primary:disabled { color: var(--dsw-alias-label-tertiary); }
+@media (prefers-reduced-motion: reduce) {
+  [data-composer-card] .GRgSLq_primary { transition: none; }
+}
 /* Right panel guide: the oversized compass says nothing the title does not. */
 .p2k40q_hero { display: none; }
 /* Right panel guide cards: the shipped artwork mixes a yellow folder, a coloured chart, a blue
@@ -342,16 +379,18 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 .GRgSLq_root:has(.minimalui-stats) [data-composer-dock] .A6Bq1a_root { display: none; }
 /* Flatten only the verified dock while the replacement is mounted. Other entries survive. */
 .GRgSLq_root:has(.minimalui-stats) > [data-composer-dock] { display: contents; }
-.minimalui-stats { display: inline-flex; align-items: center; gap: 0; flex: none;
+.minimalui-stats { display: inline-flex; align-items: center; gap: 2px; flex: none;
   max-height: 28px; overflow: hidden; }
 .minimalui-stat { display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
   background: transparent; border: 0; border-radius: var(--dsw-radius-sm); cursor: pointer;
-  color: var(--dsw-alias-label-secondary); opacity: .6; }
+  color: var(--dsw-alias-label-secondary); opacity: .78; }
 .minimalui-stat:hover, .minimalui-stat:focus-visible, .minimalui-stat[aria-expanded="true"] {
   opacity: 1; background: var(--dsw-alias-bg-layer-2); }
 .minimalui-stat:focus-visible { outline: 1.5px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
 .minimalui-stat[data-warning] { color: var(--dsw-alias-state-warn-primary); opacity: 1; }
-.minimalui-stat svg { width: 15px; height: 15px; }
+/* 16px box on a 16-unit grid: one unit is one CSS pixel, so the 1.4 stroke stays 1.4px
+   instead of shrinking to 1.06px the way 1.7 units on a 24-unit grid did. */
+.minimalui-stat svg { width: 16px; height: 16px; }
 .minimalui-popup { position: fixed; inset: auto; margin: 0; z-index: 1200; box-sizing: border-box;
   max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto;
   background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary);
@@ -368,6 +407,12 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 /* Host row measurement already collapses the model label when controls need room. */
 .GRgSLq_root:has(.minimalui-stats) .GRgSLq_tools { gap: 8px; }
 .GRgSLq_root:has(.minimalui-stats) .GRgSLq_modes { min-width: 0; }
+/* Give the three stats up before the row starts competing for width: the host already calls
+   a row narrower than 560px compact (its own gap step) and drops the model label there, so
+   the icons would be the widest thing left in a bar that is short on room. */
+@container (width <= 560px) {
+  .minimalui-stats { display: none; }
+}
 /* Lift the composer off the window edge (host ships 4px) and trim its vertical bulk. */
 .GRgSLq_root { padding-bottom: 24px; }
 .GRgSLq_card { padding-top: 6px; gap: 8px; }
@@ -404,27 +449,42 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 /* A frozen seat keeps its pre-fold height while the card shrinks; bottom-align the
    card so the fold reads as its top edge coming down onto the toolbar. */
 [data-composer-seat]:has(.GRgSLq_root) { justify-content: flex-end; }
-/* Folded state keeps only the two anchors — attach (+) and model — so the bar reads as one
-   blank strip instead of a full toolbar. Permission/Plan/left-slot chips and the send arrow
-   stay out of the way until the user actually writes; a stop button (svg rect) is always
-   kept, so a running turn can still be interrupted while the composer sits empty. */
-.GRgSLq_card[data-minimalui-collapsed] .GRgSLq_tools > *:not(.GRgSLq_add) { display: none; }
-.GRgSLq_card[data-minimalui-collapsed] .GRgSLq_tools > *:nth-child(n+2) { display: none; }
-.GRgSLq_card[data-minimalui-collapsed] .GRgSLq_modes { display: none; }
-/* The stats row is BELOW the card and the seat bottom-aligns its content, so
-   an instant display:none dropped the card ~28px in one frame at fold start
-   (the residual collapse jitter). Shrink it smoothly instead: the card follows
-   the shrinking strip down over the same 190ms as the fold. The fixed-position
-   .minimalui-popup is not clipped by overflow:hidden (no containing block), so
-   open popovers still render. */
-.GRgSLq_root:has(.GRgSLq_card[data-minimalui-collapsed]) .minimalui-stats {
-  max-height: 0; opacity: 0; pointer-events: none;
+/* Keep the fade on the visible stack. The seat can stay tall to anchor the transcript. */
+${activeComposerSeat} { background: none; pointer-events: none; }
+${activeComposerSeat} .an3WzG_composerStack {
+  background: linear-gradient(180deg, transparent 0px, var(--dsw-alias-bg-base) 36px);
+  pointer-events: auto;
 }
-/* Keep + visible even if the host wraps it in a tooltip element. */
-.GRgSLq_card[data-minimalui-collapsed] .GRgSLq_tools > :has(.GRgSLq_add) { display: flex !important; }
+/* Attach and model stay available in the folded bar, along with the stop button. The stats are
+   named explicitly as well: they arrive through a slot, so their wrapper is not guaranteed to
+   be a direct child of the tool row. */
+.GRgSLq_card[data-minimalui-collapsed] ${foldableTools},
+.GRgSLq_card[data-minimalui-collapsed] .minimalui-stats {
+  opacity: 0;
+  display: none;
+  interactivity: inert;
+}
 .GRgSLq_card[data-minimalui-collapsed] .GRgSLq_standardControls > *:not(:last-child) { display: none; }
 .GRgSLq_card[data-minimalui-collapsed] .GRgSLq_activity { display: none; }
 .GRgSLq_card[data-minimalui-collapsed] .GRgSLq_primary:not(:has(svg rect)) { display: none; }
+/* Use matching, theme-aware glyphs in the permission button and menu. */
+${permissionIconRules.map(({ selector, mask }) => `${selector} { --minimalui-permission-glyph: ${mask}; }`).join('\n')}
+${knownPermissionIcon} > svg { display: none; }
+${knownPermissionIcon}::after {
+  content: "";
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background-color: currentColor;
+  mask: var(--minimalui-permission-glyph) center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  ${knownPermissionIcon}::after {
+    forced-color-adjust: none;
+    background-color: ButtonText;
+  }
+}
 /* Permission control: icon only; its label surfaces on hover/focus without reflow. */
 .GRgSLq_modes ._86kJGG_trigger { position: relative; }
 .GRgSLq_modes ._86kJGG_triggerLabel {
@@ -659,10 +719,16 @@ html, body { overflow: hidden; overscroll-behavior: none; }
       grid-template-rows 190ms cubic-bezier(.25,.7,.3,1),
       opacity 140ms ease;
   }
-  .GRgSLq_root .minimalui-stats {
-    transition:
-      max-height 190ms cubic-bezier(.25,.7,.3,1),
-      opacity 140ms ease;
+  .GRgSLq_card ${foldableTools} {
+    transition: opacity 120ms ease-out, display 120ms allow-discrete;
+  }
+  @starting-style {
+    .GRgSLq_card:not([data-minimalui-collapsed]) ${foldableTools} { opacity: 0; }
+  }
+  [data-composer-card][data-minimalui-measuring],
+  [data-composer-card][data-minimalui-measuring] .GRgSLq_scroll,
+  [data-composer-card][data-minimalui-measuring] ${foldableTools} {
+    transition: none;
   }
 }
 `;
@@ -766,17 +832,21 @@ html, body { overflow: hidden; overscroll-behavior: none; }
     }
     function StatIcon({ kind, percent }) {
       const h = React.createElement;
+      // One 16-unit grid for all three glyphs so the row stops bobbing: the old set mixed
+      // 6.9px, 11.7px and 11px of painted height at 15px, and its 1.7-unit stroke on a
+      // 24-unit grid painted 1.06px, landing on half pixels. Here one unit is one pixel,
+      // the stroke is a flat 1.4, and each glyph fills roughly the same optical box.
       const shapes = kind === 'speed'
-        ? [h('path', { key: 'gauge', d: 'M3 16a9 9 0 1 1 18 0M5 16h2m10 0h2M12 5v2M6 8l1.5 1.5M18 8l-1.5 1.5' }),
-          h('path', { key: 'needle', d: 'm12 14 3-4' }), h('circle', { key: 'hub', cx: 12, cy: 14, r: 1 })]
+        ? [h('path', { key: 'dial', d: 'M2.5 12A6.4 6.4 0 1 1 13.5 12' }),
+          h('path', { key: 'needle', d: 'M9 7.8 11.4 5.4' })]
         : kind === 'cache'
-          ? [h('ellipse', { key: 'top', cx: 12, cy: 5, rx: 8, ry: 3 }),
-            h('path', { key: 'body', d: 'M4 5v7c0 4 16 4 16 0V5M4 12v7c0 4 16 4 16 0v-7' })]
-          : [h('circle', { key: 'track', cx: 12, cy: 12, r: 8, opacity: .25 }),
-            h('circle', { key: 'fill', cx: 12, cy: 12, r: 8, pathLength: 100,
-              strokeDasharray: `${percent == null ? 0 : percent} 100`, transform: 'rotate(-90 12 12)' })];
-      return h('svg', { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-        strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, shapes);
+          ? [h('ellipse', { key: 'top', cx: 8, cy: 4, rx: 5.3, ry: 1.9 }),
+            h('path', { key: 'body', d: 'M2.7 4v8M13.3 4v8M2.7 8a5.3 1.9 0 0 0 10.6 0M2.7 12a5.3 1.9 0 0 0 10.6 0' })]
+          : [h('circle', { key: 'track', cx: 8, cy: 8, r: 5.4, opacity: .3 }),
+            h('circle', { key: 'fill', cx: 8, cy: 8, r: 5.4, pathLength: 100, strokeWidth: 2,
+              strokeDasharray: `${percent == null ? 0 : percent} 100`, transform: 'rotate(-90 8 8)' })];
+      return h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, shapes);
     }
     function StatsToolbar({ useProjection, t, sessionId }) {
       const h = React.createElement;
@@ -1454,6 +1524,11 @@ html, body { overflow: hidden; overscroll-behavior: none; }
     // shipped @deepseek-ai set adds a door of its own, so the column fills with tools a given
     // user may never open. Their pages stay registered; only the always-on card goes away, and
     // the same rows reappear at the top of the More tools menu, one click from the same place.
+    //
+    // Switched off on request: every card stays in the guide stack and the More tools menu gets
+    // no collected rows, so the host's own list is shown untouched. The machinery below is kept
+    // whole; flipping this one flag brings the fold back.
+    const GUIDE_FOLD_ENABLED = false;
     const foldedKinds = new Set();
     let foldedStyle = null;
     function refreshFoldedKinds(registry) {
@@ -1631,24 +1706,13 @@ html, body { overflow: hidden; overscroll-behavior: none; }
         if (card.hasAttribute('data-minimalui-collapsed') === collapsed) {
           return seat.getBoundingClientRect().height;
         }
-        const scroll = card.querySelector('.GRgSLq_scroll');
-        const stats = card.closest('.GRgSLq_root')?.querySelector('.minimalui-stats');
-        const cardTransition = card.style.transition;
-        const scrollTransition = scroll ? scroll.style.transition : '';
-        const statsTransition = stats ? stats.style.transition : '';
-        card.style.transition = 'none';
-        if (scroll) scroll.style.transition = 'none';
-        // The stats strip folds on its own max-height transition; without pinning it the
-        // measurement would read the pre-fold 28px and understate the fold delta.
-        if (stats) stats.style.transition = 'none';
-        if (collapsed) card.setAttribute('data-minimalui-collapsed', '');
-        else card.removeAttribute('data-minimalui-collapsed');
+        card.setAttribute('data-minimalui-measuring', '');
+        card.toggleAttribute('data-minimalui-collapsed', collapsed);
         const height = seat.getBoundingClientRect().height;
-        if (collapsed) card.removeAttribute('data-minimalui-collapsed');
-        else card.setAttribute('data-minimalui-collapsed', '');
-        card.style.transition = cardTransition;
-        if (scroll) scroll.style.transition = scrollTransition;
-        if (stats) stats.style.transition = statsTransition;
+        card.toggleAttribute('data-minimalui-collapsed', !collapsed);
+        // Commit the restored layout before enabling transitions again.
+        seat.getBoundingClientRect();
+        card.removeAttribute('data-minimalui-measuring');
         return height;
       };
       // One fold window per scroll port: the scroll position recorded when the fold began,
@@ -1920,6 +1984,12 @@ html, body { overflow: hidden; overscroll-behavior: none; }
     // so their click handlers still open the real native popups; the icon's dropdown just
     // forwards to them.
     const CAPTION_MENU_STYLE = `
+      /* The full-screen settings pages (usage, account) mark every other body child inert.
+         The host is a body child, so it stays painted at z-index 1100 on top of that page
+         while being unable to receive clicks: a visible but dead hamburger. Hide it for as
+         long as the page holds it inert; the attribute disappears again when the page closes.
+         The onboarding surface only inerts #root, so the menu there still works and stays. */
+      :host([inert]) { display: none !important; }
       [role=menubar] { position: relative !important; gap: 0 !important; }
       button[data-minimalui-caption-native] {
         position: absolute !important; left: 0 !important; top: 0 !important;
@@ -2350,7 +2420,9 @@ html, body { overflow: hidden; overscroll-behavior: none; }
         // Third-party guide cards fold into More tools. The registry only exists once
         // ui-sidebar-right applied, so probe for the service instead of declaring a hard inject
         // that would hold the whole plugin back; a late registry still lands on a later try.
+        // Skipped while GUIDE_FOLD_ENABLED is false: no probe, no injected hiding style.
         ctx.effect(() => {
+          if (!GUIDE_FOLD_ENABLED) return;
           let timer = 0;
           let tries = 0;
           let release = null;
@@ -2380,10 +2452,13 @@ html, body { overflow: hidden; overscroll-behavior: none; }
           };
         });
         // Renders no rows of its own while nothing is folded, so the shipped rows stay first.
+        // Registered only while the fold is on; with it off the menu keeps the host's own rows.
         bootMark('step:5-guide-cell');
-        ctx.slots.inject('sidebar.right.tab.guide.actions', () => ctx.slots.register({
-          name: 'sidebar.right.tab.guide.actions', id: 'local-minimal-ui-guide-fold', order: -10,
-        }, FoldedGuideRows));
+        if (GUIDE_FOLD_ENABLED) {
+          ctx.slots.inject('sidebar.right.tab.guide.actions', () => ctx.slots.register({
+            name: 'sidebar.right.tab.guide.actions', id: 'local-minimal-ui-guide-fold', order: -10,
+          }, FoldedGuideRows));
+        }
         bootMark('step:6-footer-cell');
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action', id: 'local-minimal-ui-theme-toggle', order: 10,
