@@ -411,6 +411,9 @@ html, body { overflow: hidden; overscroll-behavior: none; }
    a row narrower than 560px compact (its own gap step) and drops the model label there, so
    the icons would be the widest thing left in a bar that is short on room. */
 @container (width <= 560px) {
+  /* Intentional: the narrow bar shows no stats at all. The host pills stay hidden by the
+     :has() rule above even though this only hides the replacement — :has() cannot see
+     display:none — so this is not a fallback to the host stats. */
   .minimalui-stats { display: none; }
 }
 /* Lift the composer off the window edge (host ships 4px) and trim its vertical bulk. */
@@ -431,6 +434,7 @@ html, body { overflow: hidden; overscroll-behavior: none; }
    applies to every composer (new session and existing conversations alike). */
 [data-composer-input]:not([data-minimalui-typed]) { caret-color: transparent !important; }
 .GRgSLq_card:hover [data-composer-input],
+.GRgSLq_card[data-minimalui-engaged] [data-composer-input],
 [data-composer-input][data-minimalui-typed] {
   caret-color: var(--dsw-alias-state-business-primary) !important;
 }
@@ -455,6 +459,12 @@ ${activeComposerSeat} .an3WzG_composerStack {
   background: linear-gradient(180deg, transparent 0px, var(--dsw-alias-bg-base) 36px);
   pointer-events: auto;
 }
+/* The seat also carries business takeovers (the ask-user question card, the plan
+   review) as siblings of the stack, and the host hides the stack rather than
+   unmounting it. A blanket 'pointer-events: none' therefore left those panels
+   visible but unclickable. The seat's own transparent area still passes clicks
+   through to the transcript; only what is mounted inside stays live. */
+${activeComposerSeat} > * { pointer-events: auto; }
 /* Attach and model stay available in the folded bar, along with the stop button. The stats are
    named explicitly as well: they arrive through a slot, so their wrapper is not guaranteed to
    be a direct child of the tool row. */
@@ -462,7 +472,6 @@ ${activeComposerSeat} .an3WzG_composerStack {
 .GRgSLq_card[data-minimalui-collapsed] .minimalui-stats {
   opacity: 0;
   display: none;
-  interactivity: inert;
 }
 .GRgSLq_card[data-minimalui-collapsed] .GRgSLq_standardControls > *:not(:last-child) { display: none; }
 .GRgSLq_card[data-minimalui-collapsed] .GRgSLq_activity { display: none; }
@@ -489,7 +498,7 @@ ${knownPermissionIcon}::after {
 .GRgSLq_modes ._86kJGG_trigger { position: relative; }
 .GRgSLq_modes ._86kJGG_triggerLabel {
   position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
-  max-width: 240px; overflow: visible; white-space: nowrap; padding: 2px 8px;
+  max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px;
   border-radius: 6px; border: 1px solid var(--dsw-alias-border-l1);
   background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary);
   box-shadow: 0 4px 16px rgb(0 0 0 / 18%); visibility: hidden; opacity: 0;
@@ -497,6 +506,9 @@ ${knownPermissionIcon}::after {
 }
 .GRgSLq_modes ._86kJGG_trigger:hover ._86kJGG_triggerLabel,
 .GRgSLq_modes ._86kJGG_trigger:focus-visible ._86kJGG_triggerLabel {
+  /* The host's 460px container query hides this label; the hover bubble is the only
+     way to read it there, so it wins even on equal specificity. */
+  display: block !important;
   visibility: visible; opacity: 1; transition: opacity 120ms ease;
 }
 /* Hide the host panel only while this composer has a mounted replacement. */
@@ -533,9 +545,11 @@ ${knownPermissionIcon}::after {
   transition: opacity 160ms ease, transform 160ms ease;
 }
 /* A wider invisible grab strip summons the rail without pixel-hunting.
-   ::before paints under the marks, so the marks keep their own hit area. */
+   ::before paints under the marks, so the marks keep their own hit area. It reaches only
+   14px left of the rail: the transcript column can be widened by the user, and a wider
+   strip would eat text selection there. */
 .SNx2jG_frame::before {
-  content: ""; position: absolute; inset: -10px -10px -10px -26px;
+  content: ""; position: absolute; inset: -10px -10px -10px -14px;
 }
 .SNx2jG_frame:hover,
 .SNx2jG_frame:focus-within {
@@ -560,13 +574,14 @@ ${knownPermissionIcon}::after {
 /* Icon-first: word cells (agent team, agent preset) keep only the glyph, and the
    count cells keep only the number. Nothing changes size on hover: a growing cell
    would push its neighbours out from under the pointer and make the row flicker. */
-.an3WzG_headerActions > *:first-child,
-.an3WzG_headerActions > *:first-child *,
-.dscfja_label { font-size: 0; }
+.an3WzG_headerActions > *:has(.dscfja_label),
+.an3WzG_headerActions > *:has(.dscfja_label) * { font-size: 0; }
 .rezYhW_count,
 .Ag-ohG_count {
-  display: inline-block; max-width: 2.2ch; overflow: hidden;
-  white-space: nowrap; vertical-align: bottom;
+  /* The host text is a whole localized sentence; 2.2ch cut three-digit counts and could
+     clip mid-glyph in a proportional fallback font. */
+  display: inline-block; max-width: 3.2ch; overflow: hidden;
+  white-space: nowrap; text-overflow: clip; vertical-align: bottom;
 }
 .an3WzG_tabs { margin-top: 6px; }
 /* Session header row is intentionally left at the host default. The host's static
@@ -905,7 +920,13 @@ ${knownPermissionIcon}::after {
         if (active === null) return;
         const outside = (event) => { if (!root.current?.contains(event.target)) dismiss(); };
         const escape = (event) => {
-          if (event.key === 'Escape') { event.preventDefault(); dismiss(pinned); }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            // Consume it like every other Escape handler in this file: a document-level
+            // shortcut must not also fire when the stats popover closes.
+            event.stopPropagation();
+            dismiss(pinned);
+          }
         };
         document.addEventListener('pointerdown', outside, true);
         document.addEventListener('keydown', escape);
@@ -1195,6 +1216,9 @@ ${knownPermissionIcon}::after {
       React.useEffect(() => {
         let host = null;
         let pending = 0;
+        // Cells this plugin has written to, with the title each had before: unmounting
+        // must not strip a title the host set itself.
+        const touched = new Map();
         const hostObserver = new MutationObserver(schedule);
         function sync() {
           pending = 0;
@@ -1202,6 +1226,7 @@ ${knownPermissionIcon}::after {
           for (const cell of host.children) {
             const text = (cell.textContent || '').replace(/\s+/g, ' ').trim();
             if (!text || cell.getAttribute('title') === text) continue;
+            if (!touched.has(cell)) touched.set(cell, cell.getAttribute('title'));
             cell.setAttribute('title', text);
           }
         }
@@ -1222,14 +1247,23 @@ ${knownPermissionIcon}::after {
           }
           schedule();
         });
+        // The header usually already exists when this effect runs (plugin reload, or an
+        // already open session), so attach once now instead of waiting for a mutation.
+        host = document.querySelector('.an3WzG_headerActions');
+        if (host) {
+          hostObserver.observe(host, { childList: true, subtree: true, characterData: true });
+          schedule();
+        }
         bodyObserver.observe(document.body, { childList: true, subtree: true });
         return () => {
           bodyObserver.disconnect();
           hostObserver.disconnect();
           if (pending) cancelAnimationFrame(pending);
-          for (const cell of document.querySelectorAll('.an3WzG_headerActions > *')) {
-            cell.removeAttribute('title');
+          for (const [cell, original] of touched) {
+            if (original === null) cell.removeAttribute('title');
+            else cell.setAttribute('title', original);
           }
+          touched.clear();
         };
       }, []);
       return null;
@@ -1237,6 +1271,9 @@ ${knownPermissionIcon}::after {
     // True once the dock cell installed the controller-backed listener; the shell-level
     // watchdog below only arms its Escape fallback while this is still false.
     let commandMenuToggleInstalled = false;
+    // A controller-less instance is a legitimate fallback (the dock cell can mount without a
+    // controller). Track it separately so the watchdog does not stack a second one.
+    let commandMenuFallbackInstalled = false;
     // Capture on the document: the dock cell renders in the composer stack, a SIBLING
     // of .GRgSLq_root, so a root-scoped listener never installs. Capture runs before the
     // host's card mousedown focuses/retracks the editor, which is what reopens the menu.
@@ -1291,10 +1328,13 @@ ${knownPermissionIcon}::after {
           controller.dismiss();
         }
       };
+      const isFallback = controller === null || controller === undefined;
+      if (isFallback) commandMenuFallbackInstalled = true;
       doc.addEventListener('pointerdown', onPointerDown, true);
       doc.addEventListener('mousedown', onMouseDown, true);
       doc.addEventListener('click', onClick, true);
       return () => {
+        if (isFallback) commandMenuFallbackInstalled = false;
         doc.removeEventListener('pointerdown', onPointerDown, true);
         doc.removeEventListener('mousedown', onMouseDown, true);
         doc.removeEventListener('click', onClick, true);
@@ -1335,14 +1375,20 @@ ${knownPermissionIcon}::after {
     // boot is still wiring the module table, and anything slow there keeps this entry in
     // 'loading', which the boot supervisor treats as a failed start.
     let hostIcons = false;
+    let hostIconAttempts = 0;
     function ensureHostIcons() {
       if (hostIcons !== false) return hostIcons;
+      // Module resolution depends on boot order, so a throw means "not ready yet" rather
+      // than "absent": retry a few times instead of pinning the fallback for the session.
+      if (hostIconAttempts >= 3) return null;
+      hostIconAttempts += 1;
       try {
-        hostIcons = require('@deepseek-ai/dsh-client-ui-primitives') || null;
+        const mod = require('@deepseek-ai/dsh-client-ui-primitives');
+        if (mod) hostIcons = mod;
       } catch (error) {
-        hostIcons = null;
+        // keep false so the next call tries again
       }
-      return hostIcons;
+      return hostIcons === false ? null : hostIcons;
     }
     const themeIconProps = {
       viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor',
@@ -1375,9 +1421,15 @@ ${knownPermissionIcon}::after {
         return typeof Icon === 'function' ? React.createElement(Icon, { size: 16 }) : fallback;
       };
       const drawn = drawnGlyphs();
-      cachedSun = pick('IconLightOutlineMedium', drawn.sun);
-      cachedMoon = pick('IconDarkOutlineMedium', drawn.moon);
-      return { sun: cachedSun, moon: cachedMoon };
+      const sun = pick('IconLightOutlineMedium', drawn.sun);
+      const moon = pick('IconDarkOutlineMedium', drawn.moon);
+      // Only a real host-icon result is worth freezing: a boot-time miss must not pin the
+      // drawn fallback for the rest of the session.
+      if (icons) {
+        cachedSun = sun;
+        cachedMoon = moon;
+      }
+      return { sun, moon };
     }
     // The sidebar foot stacks the action row (this cell) above the account row, and the
     // slot renderer may wrap the cell, so the seat walks up to the first ancestor whose
@@ -1420,10 +1472,25 @@ ${knownPermissionIcon}::after {
     }
     function useAccountRowSeat(buttonRef) {
       const [seated, setSeated] = React.useState(false);
+      // A boot-time miss is recoverable: the rail can start collapsed (36px icons), where the
+      // account row has no measurable box yet, so retry when the sidebar next changes size
+      // instead of leaving the icon in its degraded inline position for the whole session.
+      const [attempt, setAttempt] = React.useState(0);
       React.useEffect(() => {
         const button = buttonRef.current;
-        const initial = button ? findAccountRow(button) : null;
-        if (!button || !initial || typeof window === 'undefined') return;
+        if (!button || typeof window === 'undefined') return;
+        const initial = findAccountRow(button);
+        if (!initial) {
+          if (attempt >= 4 || typeof ResizeObserver !== 'function') return;
+          const target = button.closest('aside, [data-sidebar]') ?? document.body;
+          const observer = new ResizeObserver(() => {
+            if (!findAccountRow(button)) return;
+            observer.disconnect();
+            setAttempt((value) => value + 1);
+          });
+          observer.observe(target);
+          return () => observer.disconnect();
+        }
         const row = initial.row;
         const previousPosition = row.style.position;
         const frames = [];
@@ -1499,7 +1566,7 @@ ${knownPermissionIcon}::after {
           button.style.top = '';
           button.style.right = '';
         };
-      }, [buttonRef]);
+      }, [buttonRef, attempt]);
       return seated;
     }
     // One glyph only: sun while dark (click goes light), moon while light (click goes dark).
@@ -1618,6 +1685,9 @@ ${knownPermissionIcon}::after {
           moved: false,
         };
         panel.classList.add('minimalui-settings-dragging');
+        // Capture the pointer: a release outside the window never reaches the document,
+        // and the panel would keep following the cursor after the button came up.
+        try { panel.setPointerCapture(event.pointerId); } catch (error) {}
         event.preventDefault();
       };
       const onMove = (event) => {
@@ -1639,19 +1709,24 @@ ${knownPermissionIcon}::after {
       };
       const stop = (event) => {
         if (!drag || (event && event.pointerId !== drag.id)) return;
-        drag.panel.classList.remove('minimalui-settings-dragging');
+        const panel = drag.panel;
+        const id = drag.id;
         drag = null;
+        panel.classList.remove('minimalui-settings-dragging');
+        try { panel.releasePointerCapture(id); } catch (error) {}
       };
       doc.addEventListener('pointerdown', onDown, true);
       doc.addEventListener('pointermove', onMove, true);
       doc.addEventListener('pointerup', stop, true);
       doc.addEventListener('pointercancel', stop, true);
+      doc.addEventListener('lostpointercapture', stop, true);
       return () => {
         stop();
         doc.removeEventListener('pointerdown', onDown, true);
         doc.removeEventListener('pointermove', onMove, true);
         doc.removeEventListener('pointerup', stop, true);
         doc.removeEventListener('pointercancel', stop, true);
+        doc.removeEventListener('lostpointercapture', stop, true);
       };
     }
     // A fold or unfold changes the composer's own height inside the transcript's scroll
@@ -1732,7 +1807,13 @@ ${knownPermissionIcon}::after {
       // band was doing real work, so it is restored in the same frame.
       const settleSeat = (card, seat) => {
         settleTimers.delete(seat);
-        if (!seat.isConnected || !seat.style.minHeight) return;
+        // A detached seat can never shrink again: stop observing it so the observer does not
+        // keep an old composer alive across session switches.
+        if (!seat.isConnected) {
+          if (seatObserver) seatObserver.unobserve(seat);
+          return;
+        }
+        if (!seat.style.minHeight) return;
         const scroller = card.closest('[data-conversation-scroll]');
         if (!scroller) return;
         const held = seat.style.minHeight;
@@ -1781,6 +1862,9 @@ ${knownPermissionIcon}::after {
         else editor.removeAttribute('data-minimalui-typed');
         const card = editor.closest?.(CARD);
         if (!card) return;
+        // Written before the early return below so a card that keeps its fold state still
+        // gets the marker recomputed: the caret stays hidden until the user really engages.
+        card.toggleAttribute('data-minimalui-engaged', engaged.has(editor));
         const wantCollapsed = !(hasText || engaged.has(editor));
         const isCollapsed = card.hasAttribute('data-minimalui-collapsed');
         if (wantCollapsed === isCollapsed) return;
@@ -1816,6 +1900,9 @@ ${knownPermissionIcon}::after {
           return;
         }
         engaged.add(editor);
+        // Consume the flag: one keystroke may only justify the focus it caused, not the
+        // programmatic focus the host performs a moment later.
+        lastInputWasKeyboard = false;
         sync(editor);
       };
       const POPOVER = '.minimalui-popup, [role="dialog"], [role="menu"], [role="listbox"], .minimalui-stats, [data-composer-dock], [data-composer-stat]';
@@ -1823,11 +1910,14 @@ ${knownPermissionIcon}::after {
         const card = editor.closest?.(CARD);
         return !!node && ((card && card.contains(node)) || !!node.closest?.(POPOVER));
       };
+      // Deferred focus checks outlive the listener when the plugin unmounts mid-flight.
+      const focusTimers = new Set();
       const onFocusOut = (event) => {
         const editor = event.target?.closest?.(EDITOR);
         if (!editor) return;
         // Defer: a pointerdown that re-focuses this editor must not flash it closed.
-        setTimeout(() => {
+        const timer = setTimeout(() => {
+          focusTimers.delete(timer);
           if (doc.activeElement === editor) return;
           // Clicking a button/slot inside the bar (attach, mode, model, stats, send) or
           // opening one of our popovers moves focus out of the editor — that is not a
@@ -1840,6 +1930,7 @@ ${knownPermissionIcon}::after {
           engaged.delete(editor);
           sync(editor);
         }, 0);
+        focusTimers.add(timer);
       };
       const INTERACTIVE = 'button, a, select, input, textarea, [role="button"], [contenteditable="true"]';
       const onPointerDown = (event) => {
@@ -1882,11 +1973,18 @@ ${knownPermissionIcon}::after {
           }
         });
       };
-      const onKeyDown = () => { lastInputWasKeyboard = true; };
+      const onKeyDown = (event) => {
+        // Only a key that plausibly means "about to type here" counts as intent. A
+        // modifier chord (Ctrl+Tab switching sessions) or Escape must not make the next
+        // programmatic focus look like the user asked for an expanded composer.
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta') return;
+        lastInputWasKeyboard = true;
+      };
       // A window resize invalidates the frozen seat height (text wrapping and column
       // width changed), so re-evaluate it: pin again where the transcript sits on the
       // floor, release it where the fold cannot move anything.
-      const onResize = () => {
+      const applyResize = () => {
         doc.querySelectorAll('[data-composer-seat]').forEach((seat) => {
           const card = seat.querySelector('.GRgSLq_card');
           if (!card) {
@@ -1904,6 +2002,15 @@ ${knownPermissionIcon}::after {
           // still needed.
           seat.style.minHeight = measureSeat(card, seat, false) + 'px';
           holdSeat(card, seat, false);
+        });
+      };
+      // A drag-resize fires continuously; coalesce to one measurement pass per frame.
+      let resizeFrame = 0;
+      const onResize = () => {
+        if (resizeFrame) return;
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0;
+          applyResize();
         });
       };
       // Scrolling on purpose during a fold window cancels the repair: the user's own
@@ -1942,6 +2049,18 @@ ${knownPermissionIcon}::after {
           clearSettle(seat);
           seat.style.minHeight = '';
         });
+        if (resizeFrame) {
+          cancelAnimationFrame(resizeFrame);
+          resizeFrame = 0;
+        }
+        focusTimers.forEach((timer) => clearTimeout(timer));
+        focusTimers.clear();
+        // Leave the host markup as it was found: the markers are ours, not the host's.
+        doc.querySelectorAll('[data-minimalui-collapsed], [data-minimalui-typed], [data-minimalui-engaged]').forEach((node) => {
+          node.removeAttribute('data-minimalui-collapsed');
+          node.removeAttribute('data-minimalui-typed');
+          node.removeAttribute('data-minimalui-engaged');
+        });
         if (view) view.removeEventListener('resize', onResize);
         doc.removeEventListener('input', onInput, true);
         doc.removeEventListener('focusin', onFocusIn, true);
@@ -1964,7 +2083,9 @@ ${knownPermissionIcon}::after {
       React.useEffect(() => {
         let fallback = null;
         const timer = setTimeout(() => {
-          if (!commandMenuToggleInstalled) fallback = installCommandMenuToggle(document, null);
+          if (!commandMenuToggleInstalled && !commandMenuFallbackInstalled) {
+            fallback = installCommandMenuToggle(document, null);
+          }
         }, 800);
         return () => {
           clearTimeout(timer);
@@ -1973,7 +2094,7 @@ ${knownPermissionIcon}::after {
       }, []);
       // React owns the style tag: disabling the plugin unmounts and removes it.
       return React.createElement('style', {
-        'data-dsh-minimal-ui': '0.10.52',
+        'data-dsh-minimal-ui': '0.10.65',
       }, css);
     }
     bootMark('factory:plugin-ready');
@@ -1989,6 +2110,8 @@ ${knownPermissionIcon}::after {
          while being unable to receive clicks: a visible but dead hamburger. Hide it for as
          long as the page holds it inert; the attribute disappears again when the page closes.
          The onboarding surface only inerts #root, so the menu there still works and stays. */
+      /* Defensive only: no host revision seen so far sets inert on the caption host, but a
+         modal opened by the desktop shell could, and an inert bar must not paint. */
       :host([inert]) { display: none !important; }
       [role=menubar] { position: relative !important; gap: 0 !important; }
       button[data-minimalui-caption-native] {
@@ -2105,6 +2228,7 @@ ${knownPermissionIcon}::after {
     function installWindowsCaptionMenu() {
       if (typeof document === 'undefined') return () => {};
       let shadowObserver = null;
+      let observedShadow = null;
       let nativeStateObserver = null;
       let styledHost = null;
       let wiredTrigger = null;
@@ -2153,6 +2277,14 @@ ${knownPermissionIcon}::after {
         shadow.querySelector('[data-minimalui-caption-panel]')?.setAttribute('hidden', '');
         shadow.querySelector('button[data-minimalui-caption-trigger]')?.setAttribute('aria-expanded', 'false');
       };
+      // The bar's own label is the best name for the trigger; without one, follow the UI
+      // language rather than freezing a Chinese label into an English session.
+      const captionMenuLabel = (bar) => {
+        const own = bar.getAttribute('aria-label');
+        if (own) return own;
+        const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
+        return lang.startsWith('zh') ? '菜单' : 'Menu';
+      };
       const wire = (host) => {
         const shadow = host.shadowRoot;
         if (shadow === null) return;
@@ -2170,7 +2302,19 @@ ${knownPermissionIcon}::after {
         const natives = [...bar.querySelectorAll(':scope > button')]
           .filter((button) => !button.hasAttribute('data-minimalui-caption-trigger'));
         if (natives.length < 2) return;
-        for (const native of natives) native.setAttribute('data-minimalui-caption-native', '');
+        // Only the first two carry the app/edit menus. A bar that grows a third native
+        // button keeps it visible instead of hiding a control nobody can reach from the
+        // hamburger panel.
+        for (const native of natives.slice(0, 2)) {
+          native.setAttribute('data-minimalui-caption-native', '');
+          // pointer-events:none does not take a control out of the Tab order: the first
+          // Tab stop would land on an invisible button and Enter would open the native
+          // menu. Park the original tabindex so cleanup can put it back.
+          if (!native.hasAttribute('data-minimalui-caption-tabindex')) {
+            native.setAttribute('data-minimalui-caption-tabindex', native.getAttribute('tabindex') ?? '');
+          }
+          native.tabIndex = -1;
+        }
         const [appBtn, editBtn] = natives;
         let trigger = bar.querySelector(':scope > button[data-minimalui-caption-trigger]');
         // DOM listeners close over their original implementation. Replace a
@@ -2187,17 +2331,22 @@ ${knownPermissionIcon}::after {
           trigger.setAttribute('role', 'menuitem');
           trigger.setAttribute('aria-haspopup', 'menu');
           trigger.setAttribute('aria-expanded', 'false');
-          trigger.setAttribute('aria-label', (bar.getAttribute('aria-label') || '菜单'));
           trigger.tabIndex = 0;
           bar.appendChild(trigger);
         }
+        // Refreshed every pass: a desktop reload or a language switch changes the bar label
+        // without recreating the trigger.
+        trigger.setAttribute('aria-label', captionMenuLabel(bar));
         let panel = bar.querySelector(':scope > [data-minimalui-caption-panel]');
         if (panel === null) {
           panel = document.createElement('div');
           panel.setAttribute('data-minimalui-caption-panel', '');
+          panel.setAttribute('role', 'menu');
           panel.setAttribute('hidden', '');
           bar.appendChild(panel);
         }
+        if (!panel.id) panel.id = 'minimalui-caption-menu';
+        trigger.setAttribute('aria-controls', panel.id);
         if (trigger.__minimaluiCaptionWired) return;
         wiredTrigger = trigger;
         trigger.__minimaluiCaptionWired = true;
@@ -2303,14 +2452,19 @@ ${knownPermissionIcon}::after {
         if (host === null) return;
         wire(host);
         styledHost = host;
-        if (shadowObserver === null) {
+        // A desktop reload can swap the whole bar, so keep the observer on the shadow root
+        // that is current instead of the first one ever seen.
+        if (shadowObserver === null || observedShadow !== host.shadowRoot) {
+          shadowObserver?.disconnect();
+          observedShadow = host.shadowRoot;
+          const observed = host;
           shadowObserver = new MutationObserver(() => {
-            if (!host.isConnected) return;
-            if (host.shadowRoot?.querySelector('button[data-minimalui-caption-trigger]') == null) {
-              wire(host);
+            if (!observed.isConnected) return;
+            if (observed.shadowRoot?.querySelector('button[data-minimalui-caption-trigger]') == null) {
+              wire(observed);
             }
           });
-          shadowObserver.observe(host.shadowRoot, { childList: true });
+          if (observedShadow) shadowObserver.observe(observedShadow, { childList: true });
         }
       };
       apply();
@@ -2334,6 +2488,7 @@ ${knownPermissionIcon}::after {
       return () => {
         bodyObserver.disconnect();
         if (shadowObserver !== null) shadowObserver.disconnect();
+        observedShadow = null;
         nativeStateObserver?.disconnect();
         captionHandoff?.reset();
         document.removeEventListener('pointerdown', onPointer, true);
@@ -2347,6 +2502,12 @@ ${knownPermissionIcon}::after {
           shadow?.querySelector('button[data-minimalui-caption-trigger]')?.remove();
           shadow?.querySelector('[data-minimalui-caption-panel]')?.remove();
           for (const native of shadow?.querySelectorAll('button[data-minimalui-caption-native]') ?? []) {
+            const tabindex = native.getAttribute('data-minimalui-caption-tabindex');
+            if (tabindex !== null) {
+              if (tabindex === '') native.removeAttribute('tabindex');
+              else native.setAttribute('tabindex', tabindex);
+              native.removeAttribute('data-minimalui-caption-tabindex');
+            }
             native.removeAttribute('data-minimalui-caption-native');
           }
         }

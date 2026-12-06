@@ -16,12 +16,11 @@ This plugin adds no features; it only subtracts. Three principles run through ev
 
 Work can happen in the background, but what reaches the user should be the key, necessary information. So it adjusts elements the official interface already has — no new panels, no new entry points, no new workflows.
 
-## What's new in 0.10.64
+## What's new in 0.10.65
 
-- The occasional dark gradient veil above the composer is fixed: the host paints a 36px base-colour gradient on the composer's outer frame, and that frame is held at its expanded height as a zero-shift placeholder whenever the transcript sits on the floor — so the invisible band kept painting a gradient straight over the last transcript row. The gradient now lives on the visible composer card only, and the frame paints nothing.
-- Toolbar icons no longer flash when the composer collapses: the old code hid them instantly, so the transition never had a chance to paint. They now fade out and only then disappear, and clicks are already disabled during the fade.
-- Narrow windows (560px or less) no longer keep the speed, cache and context statistics icons, nor the thin collapsed bar; the decision comes from the host's own container breakpoint instead of extra measurement.
-- The start page no longer folds third-party tool cards into a "more tools" menu: non-official entries keep the host's native order (the fold switch is off; the code is kept so it can be restored).
+- Question cards and plan-review panels were visible but unclickable (a 0.10.64 regression): that release made the takeover composer seat click-through to remove the gradient veil above the composer and restored clicks on the normal composer card only. The host renders those panels as siblings of the composer card inside the same seat, so they inherited `none` and only the keyboard could reach them. Every direct child of the seat is clickable again, while the seat's own transparent area still passes clicks through and the veil fix stays.
+- A batch of title-bar and composer feel fixes: a missing native status segment after hot reload or on an older session; a stuck drag when the settings panel was released outside the window; folded native menu buttons still owning the first Tab stop; no visible caret when tabbing into an empty composer; the host's programmatic focus being mistaken for user input; the first title-bar status unit clearing the next unit's text when hidden by position.
+- Detail work: composer size measurement is coalesced to at most one per frame while dragging; the observer releases the old composer after a session switch; the title-bar menu folds only the first two native buttons and keeps the rest visible; the permission bubble ellipsizes, narrow-column hints are no longer clipped, three-digit counts are no longer truncated, and one declaration browsers silently dropped is gone.
 
 ## Features
 
@@ -87,13 +86,13 @@ The plugin never modifies official source; everything is injected styles and mou
 
 ## Compatibility
 
-The current source targets the **DSH 0.2.2-rc.2 Web UI** and was developed on the Windows desktop client; earlier releases were also checked on 0.2.2-rc.1. Verification for 0.10.64 includes six package-level self-checks, targeted logic checks for the composer fold and the title-bar menu, and frame-by-frame sampling of the collapse fade and the veil fix (at 920px and 300px widths, plus window resize, a mid-fade reversal and reduced motion); the fold measurements come from frame-by-frame analysis of a real desktop recording. Native menu input capture and the final feel of the title-bar single-click switch still need desktop confirmation — an isolated browser cannot model operating-system popup input capture, and interface acceptance in a fresh profile has not been completed. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.2.2-rc.1 <0.2.3-0`.
+The current source targets the **DSH 0.2.2-rc.2 Web UI** and was developed on the Windows desktop client; earlier releases were also checked on 0.2.2-rc.1. Verification for 0.10.65 includes six package-level self-checks, two targeted logic checks (seat hold, 6 assertions, and caption handoff, 10 assertions), and a hit-testing check in an isolated browser against the host's real styles: the seat itself stays click-through, the question card and its buttons receive clicks, and the normal composer plus the gradient fade are unaffected. Frame-by-frame sampling of the collapse fade and the veil fix (at 920px and 300px widths, plus window resize, a mid-fade reversal and reduced motion) and the fold measurements come from 0.10.64, based on a real desktop recording. Native menu input capture and the final feel of the title-bar single-click switch still need desktop confirmation — an isolated browser cannot model operating-system popup input capture, and interface acceptance in a fresh profile has not been completed. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.2.2-rc.1 <0.2.3-0`.
 
 Because it changes layout, it may conflict with other plugins that modify the same areas. If you previously installed a local development build, disable it first so two copies do not adjust the same interface.
 
 ## Install
 
-From npm (current version `dsh-minimal-ui@0.10.64`):
+From npm (current version `dsh-minimal-ui@0.10.65`):
 
 ```sh
 dsh plugin --profile web add dsh-minimal-ui
