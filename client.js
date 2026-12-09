@@ -1056,6 +1056,7 @@ ${knownPermissionIcon}::after {
     // injected beside the copy button of the last message, and only when that turn
     // ended without a reply or stopped early. The shipped class supplies the styling.
     function EditAffordance({ useChat, inputActions, t }) {
+      const h = React.createElement;
       const chat = useChat((state) => state);
       const turns = chat?.timeline?.turns;
       const list = turns && typeof turns.values === 'function' ? [...turns.values()] : [];
@@ -1068,10 +1069,14 @@ ${knownPermissionIcon}::after {
         || reason === 'error');
       const latest = React.useRef({ offer, inputActions, t });
       latest.current = { offer, inputActions, t };
+      const anchor = React.useRef(null);
       const resync = React.useRef(null);
       React.useEffect(() => {
         let pending = 0;
         let mounted = null;
+        // Scope every DOM query to this instance's own conversation so a second
+        // mounted session cannot supply the row, the draft target, or the focus.
+        const scope = () => anchor.current?.closest('[data-conversation-session]') ?? null;
         const text = (row) => [...row.children]
           .filter((node) => !node.classList.contains('_1KfHza_actions'))
           .map((node) => node.innerText).join('').trim();
@@ -1096,7 +1101,7 @@ ${knownPermissionIcon}::after {
             const value = text(row);
             if (!value) return;
             latest.current.inputActions?.setDraft?.(value);
-            requestAnimationFrame(() => document.querySelector('.GRgSLq_input')?.focus());
+            requestAnimationFrame(() => scope()?.querySelector('.GRgSLq_input')?.focus());
           });
           return button;
         }
@@ -1112,7 +1117,9 @@ ${knownPermissionIcon}::after {
         }
         function sync() {
           pending = 0;
-          const rows = document.querySelectorAll('.LOmM4q_userRow');
+          const root = scope();
+          if (!root) { remove(); return; }
+          const rows = root.querySelectorAll('.LOmM4q_userRow');
           const row = rows.length === 0 ? null : rows[rows.length - 1];
           const actions = row?.querySelector(':scope > ._1KfHza_actions');
           if (!actions || !(latest.current.offer || unreplied(row))) { remove(); return; }
@@ -1141,7 +1148,9 @@ ${knownPermissionIcon}::after {
       }, []);
       // The observer only watches markup; offer and language changes re-run it here.
       React.useEffect(() => { resync.current?.(); }, [offer, t]);
-      return null;
+      // An invisible anchor places this instance inside its own conversation subtree
+      // so DOM queries can be scoped without a session prop.
+      return h('span', { ref: anchor, hidden: true, 'data-minimalui-edit-anchor': '' });
     }
     // The shipped edited-files card only folds beyond four rows. This starts as the
     // header alone and reuses the host's own expand state so every row can be reached.
@@ -1277,11 +1286,16 @@ ${knownPermissionIcon}::after {
     // Capture on the document: the dock cell renders in the composer stack, a SIBLING
     // of .GRgSLq_root, so a root-scoped listener never installs. Capture runs before the
     // host's card mousedown focuses/retracks the editor, which is what reopens the menu.
-    function installCommandMenuToggle(doc, controller) {
+    function installCommandMenuToggle(doc, controller, scope) {
       let closingButton = null;
       const findButton = (event) => {
         const button = event.target?.closest?.('.GRgSLq_add[aria-haspopup="listbox"]');
-        return button && !button.disabled ? button : null;
+        if (!button || button.disabled) return null;
+        // A document-level listener would otherwise let this session's open menu swallow a
+        // click on another visible session's add button. Ignore buttons outside our subtree.
+        const mine = scope?.() ?? null;
+        if (mine && button.closest('[data-conversation-session]') !== mine) return null;
+        return button;
       };
       const isOpen = () => Boolean(controller?.menu?.getSnapshot?.().open);
       const consume = (event) => {
@@ -1342,15 +1356,18 @@ ${knownPermissionIcon}::after {
     }
     // Renders nothing: it only owns the document listener for the open menu's button.
     function CommandMenuToggle({ controller }) {
+      const h = React.createElement;
+      const anchor = React.useRef(null);
       React.useEffect(() => {
-        const dispose = installCommandMenuToggle(document, controller ?? null);
+        const scope = () => anchor.current?.closest('[data-conversation-session]') ?? null;
+        const dispose = installCommandMenuToggle(document, controller ?? null, scope);
         commandMenuToggleInstalled = controller !== null && controller !== undefined;
         return () => {
           commandMenuToggleInstalled = false;
           dispose();
         };
       }, [controller]);
-      return null;
+      return h('span', { ref: anchor, hidden: true, 'data-minimalui-menu-anchor': '' });
     }
     // The host owns the theme: ctx.theme holds the preference and every change emits
     // theme/change. Mirror the RESOLVED scheme (so "system" follows the OS and the icon
@@ -1811,6 +1828,7 @@ ${knownPermissionIcon}::after {
         // keep an old composer alive across session switches.
         if (!seat.isConnected) {
           if (seatObserver) seatObserver.unobserve(seat);
+          observedSeats.delete(seat);
           return;
         }
         if (!seat.style.minHeight) return;
@@ -1827,10 +1845,18 @@ ${knownPermissionIcon}::after {
       // marker did not describe) shows up as a smaller scrollTop in the same frame; hand the
       // lost height back and put the transcript where it was. ResizeObserver callbacks run
       // after layout and before paint, so the repair never shows.
+      // Seats currently passed to seatObserver. Pruned whenever a seat detaches so an old
+      // composer subtree is never held alive across a session switch.
+      const observedSeats = new Set();
       const seatObserver = typeof ResizeObserver === 'function'
         ? new ResizeObserver((entries) => {
           for (const entry of entries) {
             const seat = entry.target;
+            if (!seat.isConnected) {
+              seatObserver.unobserve(seat);
+              observedSeats.delete(seat);
+              continue;
+            }
             const card = seat.querySelector(CARD);
             if (!card) continue;
             const scroller = card.closest('[data-conversation-scroll]');
@@ -1849,7 +1875,17 @@ ${knownPermissionIcon}::after {
       // reservation whenever the shrink clamps nothing.
       const holdSeat = (card, seat, freeze) => {
         clearSettle(seat);
-        if (seatObserver) seatObserver.observe(seat);
+        if (seatObserver) {
+          // Every fold is a cheap moment to drop seats that detached since the last one.
+          for (const known of observedSeats) {
+            if (!known.isConnected) {
+              seatObserver.unobserve(known);
+              observedSeats.delete(known);
+            }
+          }
+          seatObserver.observe(seat);
+          observedSeats.add(seat);
+        }
         if (freeze) seat.style.minHeight = seat.getBoundingClientRect().height + 'px';
         const scroller = card.closest('[data-conversation-scroll]');
         if (scroller) foldWindows.set(scroller, { top: scroller.scrollTop, until: Date.now() + FOLD_WINDOW_MS });
@@ -1963,8 +1999,11 @@ ${knownPermissionIcon}::after {
           }
           return;
         }
-        // A click outside every composer: fold any expanded-but-empty bar.
+        // A click outside every composer: fold any expanded-but-empty bar that belongs to
+        // an active conversation. Scope by the same active-phase check as activeSeatOf so a
+        // hero/start-page composer or another pane's editor is left alone.
         doc.querySelectorAll(CARD).forEach((c) => {
+          if (!activeSeatOf(c)) return;
           if (c.hasAttribute('data-minimalui-collapsed')) return;
           const ed = c.querySelector(EDITOR);
           if (ed && (ed.textContent ?? '').trim().length === 0) {
@@ -2437,12 +2476,17 @@ ${knownPermissionIcon}::after {
           else close();
         });
         trigger.addEventListener('keydown', (event) => {
-          if (event.key === 'ArrowDown') {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Enter' || event.key === ' ') {
+            // Open on the keyboard too, and land on the first/last item. Preventing the
+            // default stops the native button click from immediately toggling it shut again.
             event.preventDefault();
             open();
-            panel.querySelector(':scope > .mrow')?.focus();
+            const items = panel.querySelectorAll(':scope > .mrow');
+            (event.key === 'ArrowUp' ? items[items.length - 1] : items[0])?.focus();
           } else if (event.key === 'Escape') {
+            event.preventDefault();
             close();
+            trigger.focus();
           }
         });
         close();
