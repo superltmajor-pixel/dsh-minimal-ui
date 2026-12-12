@@ -16,6 +16,14 @@ This plugin adds no features; it only subtracts. Three principles run through ev
 
 Work can happen in the background, but what reaches the user should be the key, necessary information. So it adjusts elements the official interface already has — no new panels, no new entry points, no new workflows.
 
+## What's new in 0.10.77
+
+- Secondary pages now share the sidebars' hover feel: rows in menus, dropdown options, tab bars and the settings dialog's left navigation slide their highlight from the previous row instead of fading in from nothing. Matching is by semantic role, disabled rows stay out, and reduced-motion users get a plain static switch.
+- In the light theme the host's tooltips, session and project hover cards, permission bubble and right-panel tool hints no longer keep a dark grey background; they use the current theme's overlay surface and follow a theme switch while open.
+- The left sidebar and right toolbox are re-laid out: tighter spacing, restored group headings and hairline dividers, unified row heights and icon sizes; the right toolbox groups into "Workspace / Dev tools / Extensions" and the current project keeps a full-row highlight.
+- Collapsing a finished turn no longer flashes, leaves a gap above the composer, or nudges the transcript (fixed across 0.10.68–0.10.72); collapsing an expanded reasoning or process block returns to the reading position you left.
+- The three toolbar stat icons merge into one context ring that opens a detail card on click; permission controls share one shield icon set with a warning colour for full access.
+
 ## What's new in 0.10.65
 
 - Question cards and plan-review panels were visible but unclickable (a 0.10.64 regression): that release made the takeover composer seat click-through to remove the gradient veil above the composer and restored clicks on the normal composer card only. The host renders those panels as siblings of the composer card inside the same seat, so they inherited `none` and only the keyboard could reach them. Every direct child of the seat is clickable again, while the seat's own transparent area still passes clicks through and the veil fix stays.
@@ -86,13 +94,13 @@ The plugin never modifies official source; everything is injected styles and mou
 
 ## Compatibility
 
-The current source targets the **DSH 0.2.2-rc.2 Web UI** and was developed on the Windows desktop client; earlier releases were also checked on 0.2.2-rc.1. Verification for 0.10.65 includes six package-level self-checks, two targeted logic checks (seat hold, 6 assertions, and caption handoff, 10 assertions), and a hit-testing check in an isolated browser against the host's real styles: the seat itself stays click-through, the question card and its buttons receive clicks, and the normal composer plus the gradient fade are unaffected. Frame-by-frame sampling of the collapse fade and the veil fix (at 920px and 300px widths, plus window resize, a mid-fade reversal and reduced motion) and the fold measurements come from 0.10.64, based on a real desktop recording. Native menu input capture and the final feel of the title-bar single-click switch still need desktop confirmation — an isolated browser cannot model operating-system popup input capture, and interface acceptance in a fresh profile has not been completed. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.2.2-rc.1 <0.2.3-0`.
+The current source targets the **DSH 0.2.2-rc.2 Web UI** and was developed on the Windows desktop client; from 0.10.72 it is also exercised on 0.2.2-rc.5. Verification for 0.10.77 covers ten package-level self-checks (including transcript position anchoring after a fold, composer seat hold, caption handoff, seat hit-testing and the secondary-page hover highlight) plus several isolated-browser checks against the host's real styles: light/dark colours of tooltips and hover cards, sidebar grouping and folding, toolbar buttons, and the travel and stable geometry of the secondary-page slide. Frame-by-frame measurements (fold displacement, the flash frame, colouring) come from real desktop recordings. The Windows title-bar "App / Edit" entries are operating-system native menus that page styles cannot reach, so their final feel still needs desktop confirmation, and interface acceptance in a fresh profile is not complete. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.2.2-rc.1 <0.2.3-0`.
 
 Because it changes layout, it may conflict with other plugins that modify the same areas. If you previously installed a local development build, disable it first so two copies do not adjust the same interface.
 
 ## Install
 
-From npm (current version `dsh-minimal-ui@0.10.65`):
+From npm (current version `dsh-minimal-ui@0.10.77`):
 
 ```sh
 dsh plugin --profile web add dsh-minimal-ui

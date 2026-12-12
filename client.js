@@ -1,11 +1,12 @@
 window.__ModuleLoader__.load({
   id: 'dsh-minimal-ui',
   factory(require) {
+    const pluginVersion = '0.10.77';
     // Keep initialization failures visible without logging ordinary renders or activations.
     const bootMark = (tag, extra) => {
       try {
         if (!tag.startsWith('apply:throw ')) return;
-        console.error('[minimal-ui 0.10.52] ' + tag + (extra === void 0 ? '' : ' -> ' + String(extra)));
+        console.error('[minimal-ui ' + pluginVersion + '] ' + tag + (extra === void 0 ? '' : ' -> ' + String(extra)));
       } catch (error) {}
     };
     const describeError = (error) => {
@@ -33,33 +34,60 @@ window.__ModuleLoader__.load({
     // The permission picker uses the same SVG in its trigger and its portalled menu.
     // Match a distinct native path so custom presets and unrelated menu icons stay intact.
     const permissionIcons = [
-      { // Read only: eye.
+      { // Read only
         nativePath: 'M5.08545 8.13775L7.18455',
-        artwork: '<path d="M2.5 10c1.8-3.1 4.3-4.8 7.5-4.8s5.7 1.7 7.5 4.8c-1.8 3.1-4.3 4.8-7.5 4.8S4.3 13.1 2.5 10Z"/><circle cx="10" cy="10" r="2"/>',
+        artwork: '<path stroke-width="1.45" d="M6 9.4q4-5.5 8 0-4 5.5-8 0Z"/><circle cx="10" cy="9.4" r="1.15" fill="black" stroke="none"/>',
       },
-      { // Workspace write: folder and pencil.
+      { // Workspace write
         nativePath: 'M6.4209 1.68067C7.43922',
-        artwork: '<path d="M8.3 15.5H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5h3.5l2 2H16A1.5 1.5 0 0 1 17.5 8"/><path d="m10 16.5.6-3.1 4.9-4.9 2.5 2.5-4.9 4.9-3.1.6Z"/>',
+        artwork: '<path stroke-width="1.35" d="m7.1 12.3.55-2.35 4-4 1.8 1.8-4 4Z"/>',
       },
-      { // Full access: shield with a warning mark.
-        nativePath: 'M8 4.39209V9.89209',
-        artwork: '<path d="M10 2.8 16 5v4.3c0 3.5-2.3 6.1-6 7.9-3.7-1.8-6-4.4-6-7.9V5l6-2.2Z"/><path d="M10 6.6v4.2m0 2.7h.01"/>',
+      { // Full access
+        nativePath: 'M8 4.39209V9.89209', warning: true,
+        artwork: '<path d="M10 6.1v3.7m0 2.8v.05"/>',
       },
-      { // Auto review: scan brackets and check.
+      { // Auto review
         nativePath: 'M5.75 10.15L8 4.95L10.25',
-        artwork: '<path d="M7 3.5H5a1.5 1.5 0 0 0-1.5 1.5v2m9.5-3.5h2A1.5 1.5 0 0 1 16.5 5v2M3.5 13v2A1.5 1.5 0 0 0 5 16.5h2m9.5-3.5v2a1.5 1.5 0 0 1-1.5 1.5h-2M7.5 10l1.7 1.7 3.4-3.4"/>',
+        artwork: '<path d="m6.95 9.6 2.05 2 4.1-4.25"/>',
       },
     ];
     const permissionIconHost = ':is(._86kJGG_triggerIcon, button[role="menuitem"] > ._itemIcon_70kcw_233)';
-    const permissionIconRules = permissionIcons.map(({ nativePath, artwork }) => {
+    const iconMask = (artwork) => {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${artwork}</svg>`;
+      return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    };
+    const shield = '<path d="M9.1 1.95a2.4 2.4 0 0 1 1.8 0l5.15 2.1c.73.3 1.15.9 1.15 1.7v3.1c0 4.15-2.8 7.35-6.43 9.12a1.8 1.8 0 0 1-1.54 0C5.6 16.2 2.8 13 2.8 8.85v-3.1c0-.8.42-1.4 1.15-1.7Z"/>';
+    const permissionIconRules = permissionIcons.map(({ nativePath, artwork, warning }) => {
       const selector = `${permissionIconHost}:has(> svg > path[d^="${nativePath}"])`;
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="black" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${artwork}</svg>`;
-      return { selector, mask: `url("data:image/svg+xml,${encodeURIComponent(svg)}")` };
+      return { selector, mask: iconMask(shield + artwork), warning };
     });
+    const presetMask = iconMask('<path d="M4.15 10.6a6.25 6.25 0 0 1 2.3-5.15m7.1 0a6.25 6.25 0 0 1 2.3 5.15M7.25 15.6a6.25 6.25 0 0 0 5.5 0"/><circle cx="10" cy="4.35" r="2.35"/><circle cx="4.65" cy="13.8" r="2.35"/><circle cx="15.35" cy="13.8" r="2.35"/>');
+    const teamMask = iconMask('<circle cx="7.4" cy="6.45" r="3.2"/><path d="M1.8 16.65v-.75c0-2.35 2.5-4.05 5.6-4.05s5.6 1.7 5.6 4.05v.75M13.35 3.6a3.1 3.1 0 0 1 0 5.85m1.95 2.75c1.95.6 2.95 2 2.95 3.7v.75"/>');
+    const jobsMask = iconMask('<path d="m9.05 2.7-6.6 3.25a.85.85 0 0 0 0 1.55l6.6 3.25a2.2 2.2 0 0 0 1.9 0l6.6-3.25a.85.85 0 0 0 0-1.55l-6.6-3.25a2.2 2.2 0 0 0-1.9 0ZM2 10.55l7.05 3.5a2.2 2.2 0 0 0 1.9 0l7.05-3.5M2 14l7.05 3.5a2.2 2.2 0 0 0 1.9 0L18 14"/>');
+    const headerButton = '.an3WzG_headerActions button:has(> :is([data-subagent-count], [data-job-count]))';
+    const actionButton = `:is(.GRgSLq_modes ._86kJGG_trigger, .minimalui-stat, ${headerButton})`;
     const knownPermissionIcon = `:is(${permissionIconRules.map(({ selector }) => selector).join(', ')})`;
     const foldableTools = '.GRgSLq_tools > :not([hidden], .GRgSLq_add, :has(.GRgSLq_add))';
     const activeComposerSeat = ':is([data-phase="active"], .an3WzG_embeddedBody[data-content-phase="active"]) [data-composer-seat]:not([data-ann-expanded-composer]):has(.an3WzG_composerStack .GRgSLq_root)';
+    const composerStack = '.an3WzG_composerStack';
+    const composerVisualHeight = '--minimalui-composer-visual-height';
+    const mainScroll = '.an3WzG_root[data-phase="active"] .an3WzG_body[data-content-phase="active"] [data-conversation-scroll]:not(.an3WzG_embeddedBody *, :has([data-conversation-composer-overlay]))';
+    const normalSeat = '[data-composer-seat]:not([data-ann-expanded-composer], [data-ann-minimized-composer])';
+    // The composer stack is the only stable landmark: the slot chain wraps it in an
+    // unnamed element, so match the seat by what it contains, never by a wrapper name.
+    const mainComposerSeat = `${mainScroll} > ${normalSeat}:has(${composerStack} .GRgSLq_root)`;
     // Scoped to the verified host modules. Unknown markup is left alone.
+    const wideNav = '.wtg9ga_root:not(.wtg9ga_collapsed)';
+    const navRow = ':is(.wtg9ga_panelEntry, .wtg9ga_moreAnchor .wtg9ga_panelRow, .wnFoaW_projectRow, .wnFoaW_sessionRow:not(.wnFoaW_dropBefore, .wnFoaW_dropAfter))';
+    // Secondary surfaces: menus, pickers, tabs and the settings dialog's own nav.
+    const glideList = ':is([role="menu"], [role="listbox"], [role="tablist"], [role="dialog"] nav)';
+    const glideRow = ':is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="tab"], [role="dialog"] nav button)';
+    const guide = '.p2k40q_guide[data-sidebar-right-guide]';
+    const guideRow = ':is(.p2k40q_entry, .-\\34 GESq_entry)';
+    const workspaceCell = '.p2k40q_entryCell:has([data-sidebar-right-guide-entry="files"], [data-sidebar-right-guide-entry="forge-panel"])';
+    const devCell = '.p2k40q_entryCell:has([data-sidebar-right-guide-entry="terminal"], [data-sidebar-right-guide-entry="browser"])';
+    const otherCell = `.p2k40q_entryCell:not(${workspaceCell}, ${devCell})`;
+    const utilities = '.an3WzG_headerUtilities :is(.an3WzG_headerMenuButton, .dsh-task-trigger)';
     const css = `
 /* Typography: keep the crisp Segoe UI for Latin, swap the heavy Microsoft YaHei for
    the locally installed Noto Sans SC, and lift the body/code size a notch. The host
@@ -115,6 +143,25 @@ table, th, td { font-variant-numeric: tabular-nums; }
   -webkit-backdrop-filter: none !important;
   opacity: 1;
 }
+/* Both primitives can portal to body. Resolve the colors on the actual surface
+   so an open tooltip follows theme switches without touching menu or toast colors. */
+:root :is(._bubble_gm1ra_1[role="tooltip"], ._card_l6gf9_9),
+.GRgSLq_modes ._86kJGG_triggerLabel,
+${guide} :is(.p2k40q_entryDescription, .-\\34 GESq_description) {
+  --dsw-alias-tooltip-bg: var(--dsw-alias-bg-layer-2);
+  --dsw-alias-tooltip-label: var(--dsw-alias-label-primary);
+  --dsw-alias-tooltip-key-bg: var(--dsw-alias-interactive-bg-hover);
+  --dsw-alias-hovercard-bg: var(--dsw-alias-bg-layer-2);
+  --dsw-alias-hovercard-label-primary: var(--dsw-alias-label-primary);
+  --dsw-alias-hovercard-label-secondary: var(--dsw-alias-label-secondary);
+  --dsw-alias-hovercard-label-tertiary: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2, var(--dsw-alias-bg-overlay));
+  color: var(--dsw-alias-label-primary);
+  box-shadow: var(--dsw-elevation-panel);
+}
+:root ._card_l6gf9_9 { box-shadow: var(--dsw-elevation-prominent, var(--dsw-elevation-panel)); }
+:root ._card_l6gf9_9 .wnFoaW_hoverTitle { font-weight: 500; }
+:root :is(._bubble_gm1ra_1[role="tooltip"], ._card_l6gf9_9) :not(pre) > code { color: inherit !important; }
 /* Composer action: neutral feedback on hover, a separate keyboard focus indicator. */
 [data-composer-card] .GRgSLq_primary {
   background: transparent;
@@ -171,16 +218,16 @@ table, th, td { font-variant-numeric: tabular-nums; }
   mask-position: center;
 }
 [data-sidebar-right-guide-entry="files"] {
-  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4A1.9 1.9 0 0 1 5.4 6.5h3.3c.5 0 1 .2 1.3.6l1.2 1.2h7.4a1.9 1.9 0 0 1 1.9 1.9v7.4a1.9 1.9 0 0 1-1.9 1.9H5.4a1.9 1.9 0 0 1-1.9-1.9z'/%3E%3C/svg%3E");
+  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.4A1.9 1.9 0 0 1 5.4 6.5h3.3c.5 0 1 .2 1.3.6l1.2 1.2h7.4a1.9 1.9 0 0 1 1.9 1.9v7.4a1.9 1.9 0 0 1-1.9 1.9H5.4a1.9 1.9 0 0 1-1.9-1.9z'/%3E%3C/svg%3E");
 }
 [data-sidebar-right-guide-entry="forge-panel"] {
-  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.5' cy='6.5' r='2.4'/%3E%3Ccircle cx='17.5' cy='17.5' r='2.4'/%3E%3Cpath d='M6.5 8.9v2.4a3.4 3.4 0 0 0 3.4 3.4h4.2'/%3E%3Cpath d='M17.5 15.1V8.9'/%3E%3C/svg%3E");
+  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6.5' cy='6.5' r='2.4'/%3E%3Ccircle cx='17.5' cy='17.5' r='2.4'/%3E%3Cpath d='M6.5 8.9v2.4a3.4 3.4 0 0 0 3.4 3.4h4.2'/%3E%3Cpath d='M17.5 15.1V8.9'/%3E%3C/svg%3E");
 }
 [data-sidebar-right-guide-entry="dsh-context"] {
-  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.8 20.2 8 12 12.2 3.8 8z'/%3E%3Cpath d='m3.8 12 8.2 4.2 8.2-4.2'/%3E%3Cpath d='m3.8 16 8.2 4.2 8.2-4.2'/%3E%3C/svg%3E");
+  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.8 20.2 8 12 12.2 3.8 8z'/%3E%3Cpath d='m3.8 12 8.2 4.2 8.2-4.2'/%3E%3Cpath d='m3.8 16 8.2 4.2 8.2-4.2'/%3E%3C/svg%3E");
 }
 [data-sidebar-right-guide-entry="terminal"] {
-  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 7.5 4.5 4.5-4.5 4.5'/%3E%3Cpath d='M12 16.5h7.5'/%3E%3C/svg%3E");
+  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 7.5 4.5 4.5-4.5 4.5'/%3E%3Cpath d='M12 16.5h7.5'/%3E%3C/svg%3E");
 }
 /* The terminal card is its own component (TerminalGuide in ui-sidebar-terminal, class -4GESq_icon)
    rather than the shipped guide row, so it needs the same treatment under its own class name. */
@@ -202,20 +249,171 @@ table, th, td { font-variant-numeric: tabular-nums; }
   mask-position: center;
 }
 [data-sidebar-right-guide-entry="browser"] {
-  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.2'/%3E%3Cpath d='M3.8 12h16.4'/%3E%3Cpath d='M12 3.8c2.2 2.3 3.4 5.1 3.4 8.2s-1.2 5.9-3.4 8.2c-2.2-2.3-3.4-5.1-3.4-8.2S9.8 6.1 12 3.8z'/%3E%3C/svg%3E");
+  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='8.2'/%3E%3Cpath d='M3.8 12h16.4'/%3E%3Cpath d='M12 3.8c2.2 2.3 3.4 5.1 3.4 8.2s-1.2 5.9-3.4 8.2c-2.2-2.3-3.4-5.1-3.4-8.2S9.8 6.1 12 3.8z'/%3E%3C/svg%3E");
 }
 [data-sidebar-right-guide-entry="session-inspector-log"] {
-  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 12h3.8l2.4-5.6 4 11.2 2.4-5.6h4.4'/%3E%3C/svg%3E");
+  --minimalui-guide-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.15' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 12h3.8l2.4-5.6 4 11.2 2.4-5.6h4.4'/%3E%3C/svg%3E");
 }
 /* Sidebar: the brand row is itself the New Session button, so the full-width New Session card right
    under it calls the same action twice and reads as a second header. Hide only the wide variant (the
    one that renders a label span); the collapsed rail keeps its icon button. */
 .wtg9ga_newSession:has(.wtg9ga_newSessionLabel) { display: none; }
-/* Keep a small gap below the brand when the wide New Session card is hidden. */
-.wtg9ga_root:not(.wtg9ga_collapsed) .wtg9ga_panelList { margin-top: 28px; }
-/* Right guide: the shipped layout centres the card stack in the panel, which drops the first card
-   far below the sidebar's first row. Start the stack at the top instead and pull it up to the line. */
-.p2k40q_guide { justify-content: flex-start; padding-top: 43px; }
+/* Navigation rhythm. Leave the rail and the workspace search's own layout intact. */
+${wideNav} .wtg9ga_brandIdentity { scale: .94; transform-origin: left center; }
+${wideNav} .wtg9ga_panelList { margin: 0 0 10px; gap: 0; }
+${wideNav} .wtg9ga_scrollArea { grid-template-rows: 8px max-content 10px max-content; }
+${wideNav} .wtg9ga_scrollArea:has(.wtg9ga_panelList)::before,
+${wideNav} .wtg9ga_scrollArea:has(.wtg9ga_panelList)::after,
+${wideNav} .wtg9ga_footArea:not(:empty)::before {
+  content: ''; margin-inline: 8px; height: 1px; background: var(--dsw-alias-border-l1); pointer-events: none;
+}
+${wideNav} .wtg9ga_footArea:not(:empty)::before { margin-block: 8px; flex: none; }
+${wideNav} .wtg9ga_panelEntry, ${wideNav} .wtg9ga_panelRow,
+${wideNav} :is(.wnFoaW_projectRow, .wnFoaW_sessionRow) { border-radius: 8px; transition: background-color 120ms ease; }
+${wideNav} .wtg9ga_panelRow { min-height: 36px; gap: 10px; font-size: 14px; font-weight: 400; }
+${wideNav} .wtg9ga_panelUnpin { top: 4px; }
+${wideNav} .wtg9ga_panelGlyph, ${wideNav} .wtg9ga_panelGlyph > svg { width: 18px; height: 18px; }
+${wideNav} .wtg9ga_panelGlyph { color: var(--dsw-alias-label-secondary); }
+${wideNav} .wtg9ga_panelRow:is(:hover, :focus-visible, [aria-current]) .wtg9ga_panelGlyph { color: var(--dsw-alias-label-primary); }
+.GAkraW_root:not(.GAkraW_rail) { --workspace-toolbar-height: 32px; }
+.GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionLabel {
+  color: var(--dsw-alias-label-tertiary); font-size: 12px; font-weight: 500; left: 0;
+}
+${wideNav} .wnFoaW_projectRow {
+  --mui-folder-start: calc(var(--dsh-workspace-indent, 0px) + var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px) + 4px);
+  padding-inline-start: var(--mui-folder-start); height: 36px; gap: 6px;
+}
+${wideNav} .wnFoaW_projectRow:not(:hover, .wnFoaW_menuOpen):has(> .wnFoaW_folderActive) {
+  background-color: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 62%, transparent);
+}
+${wideNav} .wnFoaW_projectRow > .wnFoaW_folder { display: inline-flex; width: 18px; }
+${wideNav} .wnFoaW_projectRow > .wnFoaW_folder svg { width: 18px; height: 18px; }
+${wideNav} .wnFoaW_projectRow > .wnFoaW_chevron {
+  display: inline-flex; position: absolute;
+  left: calc(var(--mui-folder-start) - 15px);
+  width: 9px; opacity: 0; transition: opacity 120ms ease; pointer-events: none;
+}
+${wideNav} .wnFoaW_projectRow { position: relative; }
+/* Keep the selected row, open menus and native drag markers independent of hover. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  ${wideNav} .wtg9ga_scrollArea { isolation: isolate; }
+  ${wideNav} .wtg9ga_scrollArea ${navRow} { position: relative; }
+  ${wideNav} .wtg9ga_scrollArea ${navRow}:not(.wtg9ga_panelEntryActive, .wnFoaW_selected, .wnFoaW_menuOpen, [aria-expanded=true].wtg9ga_panelRow, :has(:focus-visible)):hover {
+    background-color: transparent;
+  }
+  ${wideNav} .wtg9ga_scrollArea ${navRow}::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--dsw-alias-interactive-bg-hover); border-radius: inherit;
+    opacity: 0; transition: opacity 120ms ease;
+  }
+  ${wideNav} .wtg9ga_scrollArea ${navRow}:hover::before { opacity: 1; }
+  /* Same paint for menus, pickers, tabs and the settings nav. The row keeps its own
+     radius and text; only the hover fill moves, so nothing shifts or reflows. */
+  ${glideRow} { position: relative; isolation: isolate; }
+  ${glideList} ${glideRow}::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    border-radius: inherit; background: var(--dsw-alias-interactive-bg-hover);
+    opacity: 0; transition: opacity 120ms ease;
+  }
+  ${glideList} ${glideRow}:is(:hover, :focus-visible)::before { opacity: 1; }
+  ${glideList} ${glideRow}:hover:not(:disabled, [aria-disabled="true"]) { background-color: transparent; }
+  ${glideList} ${glideRow}:disabled::before, ${glideList} ${glideRow}[aria-disabled="true"]::before { opacity: 0; }
+}
+${wideNav} .wnFoaW_projectRow:is(:hover, :focus-within) > .wnFoaW_chevron { opacity: 1; }
+${wideNav} .wnFoaW_projectRow .wnFoaW_arrow { width: 9px; height: 9px; }
+${wideNav} .GAkraW_groupSection > .wnFoaW_sessionRow { padding-inline-start: calc(16px + var(--dsh-workspace-indent, 0px)); }
+/* Guide rows retain their original buttons, shortcuts, shell chooser and More menu. */
+${guide} { justify-content: flex-start; gap: 0; padding: 16px 12px; isolation: isolate; container-type: inline-size;
+  reading-flow: flex-visual; overflow: auto; min-height: 0; height: 100%; scrollbar-width: thin; }
+${guide}::after { display: none; }
+${guide} > :is(.p2k40q_entryCell, .p2k40q_moreAnchor) { width: 100%; max-width: 440px; flex: none; }
+${guide} > ${workspaceCell} { order: 1; }
+${guide} > ${devCell} { order: 2; }
+${guide} > ${otherCell} { order: 3; }
+${guide} > :is(:nth-child(1 of ${workspaceCell}), :nth-child(1 of ${devCell}), :nth-child(1 of ${otherCell}))::before {
+  display: block; margin: 0 12px 4px; font: 500 12px/20px var(--dsh-font-family-text); color: var(--dsw-alias-label-tertiary);
+}
+${guide} > :nth-child(1 of ${workspaceCell})::before { content: var(--mui-workspace-label); }
+${guide} > :nth-child(1 of ${devCell})::before { content: var(--mui-dev-label); }
+${guide}:has([data-sidebar-right-guide-entry="files"], [data-sidebar-right-guide-entry="forge-panel"]) > :nth-child(1 of ${devCell}),
+${guide}:has([data-sidebar-right-guide-entry]:is([data-sidebar-right-guide-entry="files"], [data-sidebar-right-guide-entry="forge-panel"], [data-sidebar-right-guide-entry="terminal"], [data-sidebar-right-guide-entry="browser"])) > :nth-child(1 of ${otherCell}) { margin-top: 20px; }
+${guide} > :nth-child(1 of ${otherCell})::before { content: var(--mui-extra-label); }
+${guide} > .p2k40q_moreAnchor { order: 4; margin-top: 12px; padding-top: 12px; position: relative; }
+${guide} > .p2k40q_moreAnchor::before { content: ''; position: absolute; inset: 0 4px auto; height: 1px; background: var(--dsw-alias-border-l1); }
+${guide} .p2k40q_moreAnchor .p2k40q_entry::after {
+  content: ''; width: 6px; height: 6px; border: solid var(--dsw-alias-label-tertiary); border-width: 1.5px 1.5px 0 0;
+  rotate: 45deg; margin-right: 4px; transition: rotate 120ms ease;
+}
+${guide} .p2k40q_moreAnchor .p2k40q_entry[aria-expanded=true]::after { rotate: 135deg; }
+${guide} ${guideRow} {
+  width: 100%; min-height: 42px; gap: 12px; padding: 0 12px; position: relative; overflow: visible;
+  border: 0; border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary);
+}
+${guide} .-\\34 GESq_main { border-radius: inherit; background: transparent; }
+${guide} ${guideRow} > :is(.p2k40q_entryIcon, .-\\34 GESq_icon),
+${guide} ${guideRow} > :is(.p2k40q_entryIcon, .-\\34 GESq_icon) > svg,
+${guide} ${guideRow} > :is(.p2k40q_entryIcon, .-\\34 GESq_icon)::after {
+  width: 18px; height: 18px; mask-size: contain; color: var(--dsw-alias-label-secondary);
+}
+${guide} .p2k40q_moreAnchor .p2k40q_entryIcon svg { stroke: currentColor; }
+${guide} :is(.p2k40q_entryText, .-\\34 GESq_text) { gap: 0; }
+${guide} :is(.p2k40q_entryTitle, .-\\34 GESq_title) { font: 400 14px/20px var(--dsh-font-family-text); }
+${guide} :is(.p2k40q_entry[aria-keyshortcuts] > :last-child:not(.p2k40q_entryText), .-\\34 GESq_shortcut),
+${guide} :is(.p2k40q_entry[aria-keyshortcuts] > :last-child:not(.p2k40q_entryText), .-\\34 GESq_shortcut) * {
+  color: var(--dsw-alias-label-tertiary); font-size: 12px; font-variant-numeric: tabular-nums;
+}
+@container (width < 235px) {
+  ${guide} :is(.p2k40q_entry[aria-keyshortcuts] > :last-child:not(.p2k40q_entryText), .-\\34 GESq_shortcut) { display: none; }
+}
+${guide} ${guideRow}::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none; z-index: -1; border-radius: inherit;
+  background: var(--dsw-alias-interactive-bg-hover); opacity: 0; transition: opacity 120ms ease;
+}
+${guide} ${guideRow}:is(:hover, :focus-visible, [aria-expanded=true], :has(:focus-visible, [aria-expanded=true]))::before { opacity: 1; }
+${guide} ${guideRow}:is(:hover, :focus-within) :is(.p2k40q_entryIcon, .-\\34 GESq_icon) { color: var(--dsw-alias-label-primary); }
+${guide} :is(.p2k40q_entry, .-\\34 GESq_main):focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); outline-offset: -2px; }
+/* Keep descriptions available to keyboard and touch without resizing desktop rows. */
+@media (hover: hover) and (pointer: fine) {
+  ${guide} .-\\34 GESq_titleRow { position: relative; }
+  ${guide} .-\\34 GESq_text { position: static; }
+  ${guide} :is(.p2k40q_entryDescription, .-\\34 GESq_description) {
+    position: absolute; z-index: 3; top: calc(100% - 2px); left: 12px; right: 12px; width: fit-content;
+    max-width: calc(100% - 24px); padding: 5px 9px; white-space: normal; overflow-wrap: anywhere;
+    font: 400 12px/18px var(--dsh-font-family-text); pointer-events: none; opacity: 0;
+    border-radius: 8px;
+  }
+  ${guide} ${guideRow}:is(:hover, :focus-visible, :has(.-\\34 GESq_main:focus-visible)):not(:has([aria-expanded=true])) :is(.p2k40q_entryDescription, .-\\34 GESq_description) {
+    opacity: 1; transition: opacity 100ms ease 420ms;
+  }
+  ${guide} [data-mui-hint-above] :is(.p2k40q_entryDescription, .-\\34 GESq_description) {
+    top: auto; bottom: calc(100% - 2px);
+  }
+}
+@media (hover: none) { ${guide} ${guideRow} { padding-block: 6px; } }
+.an3WzG_header .an3WzG_headerUtilities { gap: 4px; }
+${utilities} { width: 28px; height: 28px; padding: 0; border-radius: 8px; color: var(--dsw-alias-label-secondary); transition: background-color 120ms ease, color 120ms ease; }
+${utilities}:is(:hover, :focus-visible, [aria-expanded=true], [data-state=open]) { background-color: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+${utilities} :is(svg, .task-trigger-mark) { width: 18px; height: 18px; transition: scale 90ms ease; }
+@media (prefers-reduced-motion: no-preference) {
+  ${utilities}:active :is(svg, .task-trigger-mark), ${wideNav} .wtg9ga_panelRow:active .wtg9ga_panelGlyph,
+  ${guide} ${guideRow}:active > :is(.p2k40q_entryIcon, .-\\34 GESq_icon) { scale: .92; }
+  ${guide} ${guideRow} > :is(.p2k40q_entryIcon, .-\\34 GESq_icon), ${wideNav} .wtg9ga_panelGlyph { transition: scale 90ms ease, color 120ms ease; }
+  /* Only the guide moves. Preview overlays use viewport coordinates, so other
+     tab bodies fade in without creating a transformed containing block. */
+  [data-sidebar-right-open] .acoR2W_tabBody[data-sidebar-right-occurrence] {
+    animation: mui-tool-enter 150ms var(--mui-ease-out);
+  }
+  [data-sidebar-right-open] ${guide} { animation: mui-guide-enter 150ms var(--mui-ease-out); }
+}
+@keyframes mui-tool-enter { from { opacity: .25; } }
+@keyframes mui-guide-enter { from { translate: 0 4px; } }
+@media (prefers-reduced-motion: reduce) {
+  ${utilities}, ${utilities} svg, ${guide} ${guideRow}::before, ${guide} ${guideRow}::after,
+  ${guide} .p2k40q_moreAnchor .p2k40q_entry::after { transition: none; }
+  ${guide} ${guideRow} :is(.p2k40q_entryDescription, .-\\34 GESq_description) { transition: none !important; }
+  ${wideNav} .wtg9ga_panelGlyph,
+  ${wideNav} :is(.wtg9ga_panelEntry, .wtg9ga_panelRow, .wnFoaW_projectRow, .wnFoaW_sessionRow, .wnFoaW_chevron) { transition: none; }
+}
 /* More tools grows with its rows and then runs past the column's bottom edge. Cap it against the
    viewport and let the wheel scroll the rows; the panel keeps its width, every row stays reachable,
    and the thin themed thumb replaces the floating overlay scrollbar. */
@@ -356,23 +554,9 @@ html, body { overflow: hidden; overscroll-behavior: none; }
   .wnFoaW_sessionRow:focus-within .wnFoaW_rowResting {
     display: inline-flex;
   }
-  /* The section label repeats what the groups below already show, so it is gone. */
-  .GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionLabel {
-    display: none;
-  }
-  /* Section header: only the buttons remain, and only on hover. */
-  .GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionHeader > * {
-    opacity: 0;
-    pointer-events: none;
+  .GAkraW_root:not(.GAkraW_rail) .GAkraW_headerActions:not(.GAkraW_headerActionsHidden),
+  .GAkraW_root:not(.GAkraW_rail) .GAkraW_search:not(.GAkraW_searchExpanded) {
     transition: opacity 120ms ease;
-  }
-  .GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionHeader:hover > *,
-  .GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionHeader:focus-within > *,
-  .GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionHeader > .GAkraW_headerActions:has([aria-expanded="true"]),
-  /* An open search field or menu must stay usable after the pointer leaves. */
-  .GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionHeader > .GAkraW_searchSlot:has(.GAkraW_searchExpanded) {
-    opacity: 1;
-    pointer-events: auto;
   }
 }
 .GRgSLq_root:has(.minimalui-stats) [data-composer-stat],
@@ -382,28 +566,51 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 .minimalui-stats { display: inline-flex; align-items: center; gap: 2px; flex: none;
   max-height: 28px; overflow: hidden; }
 .minimalui-stat { display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
-  background: transparent; border: 0; border-radius: var(--dsw-radius-sm); cursor: pointer;
-  color: var(--dsw-alias-label-secondary); opacity: .78; }
-.minimalui-stat:hover, .minimalui-stat:focus-visible, .minimalui-stat[aria-expanded="true"] {
-  opacity: 1; background: var(--dsw-alias-bg-layer-2); }
-.minimalui-stat:focus-visible { outline: 1.5px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-.minimalui-stat[data-warning] { color: var(--dsw-alias-state-warn-primary); opacity: 1; }
-/* 16px box on a 16-unit grid: one unit is one CSS pixel, so the 1.4 stroke stays 1.4px
-   instead of shrinking to 1.06px the way 1.7 units on a 24-unit grid did. */
-.minimalui-stat svg { width: 16px; height: 16px; }
+  background: transparent; border: 0; cursor: pointer; }
+.minimalui-stat svg { width: 18px; height: 18px; }
 .minimalui-popup { position: fixed; inset: auto; margin: 0; z-index: 1200; box-sizing: border-box;
   max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow: auto;
   background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary);
   border: 1px solid var(--dsw-alias-border-l1); border-radius: var(--dsw-radius-md); padding: 8px 10px;
   font-family: inherit; font-size: 12px; line-height: 20px; font-weight: 400; text-align: left; }
-.minimalui-popup[role="tooltip"] { white-space: nowrap; }
-.minimalui-popup[role="dialog"] { width: 270px; padding: 12px; }
+/* The pinned card copies the host's own context meter instead of inventing a table: the
+   same 264px menu surface, the same headline figures, a 4px stacked bar and three tinted
+   legend rows. Speed and cache are one footer line, because a dialog that lists every
+   counter reads as a debug panel, not as a reading surface. */
+.minimalui-popup[role="dialog"] { width: 264px; padding: 12px; border: 0;
+  background: var(--dsw-specific-menu); border-radius: var(--dsw-radius-lg);
+  box-shadow: var(--dsw-elevation-prominent); backdrop-filter: var(--dsw-menu-backdrop-filter);
+  color: var(--dsw-alias-label-secondary); }
 .minimalui-popup:focus { outline: none; }
-.minimalui-popup h3 { margin: 0 0 8px; font: inherit; font-weight: 600; }
-.minimalui-popup dl { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 5px 16px; margin: 0; }
-.minimalui-popup dt { color: var(--dsw-alias-label-secondary); }
-.minimalui-popup dd { margin: 0; font-variant-numeric: tabular-nums; }
-.minimalui-popup p { margin: 6px 0 0; color: var(--dsw-alias-label-secondary); }
+.minimalui-meter-head { display: flex; align-items: center; gap: 6px; }
+.minimalui-meter-headline { color: var(--dsw-alias-label-tertiary); }
+.minimalui-meter-percent { color: var(--dsw-alias-label-primary); font-weight: 500; }
+.minimalui-meter-figures { margin-left: auto; color: var(--dsw-alias-label-primary);
+  font-weight: 500; font-variant-numeric: tabular-nums; }
+.minimalui-meter-bar { display: flex; gap: 1px; height: 4px; margin: 10px 0 12px;
+  border-radius: 999px; background: var(--dsw-alias-interactive-bg-hover); overflow: hidden; }
+.minimalui-meter-seg { flex: none; min-width: 2px; height: 100%; border-radius: 1px;
+  background: var(--meter-tint, var(--dsw-alias-label-tertiary)); }
+.minimalui-meter-rows { margin: 0; }
+.minimalui-meter-row { display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: 2px 0; }
+.minimalui-meter-row dt { display: flex; align-items: center;
+  color: var(--dsw-alias-label-secondary); }
+.minimalui-meter-row dd { margin: 0; color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums; }
+.minimalui-meter-swatch { display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+  border-radius: 2px; background: var(--meter-tint); }
+.minimalui-meter-foot { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--dsw-alias-border-l1);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px;
+  color: var(--dsw-alias-label-secondary); line-height: 18px; }
+.minimalui-meter-foot b { font-weight: 500; color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums; }
+.minimalui-meter-seg[data-tint="system"], .minimalui-meter-swatch[data-tint="system"] {
+  --meter-tint: var(--dsw-alias-chart-system); }
+.minimalui-meter-seg[data-tint="tools"], .minimalui-meter-swatch[data-tint="tools"] {
+  --meter-tint: var(--dsw-alias-chart-tools); }
+.minimalui-meter-seg[data-tint="messages"], .minimalui-meter-swatch[data-tint="messages"] {
+  --meter-tint: var(--dsw-alias-chart-messages); }
 /* Host row measurement already collapses the model label when controls need room. */
 .GRgSLq_root:has(.minimalui-stats) .GRgSLq_tools { gap: 8px; }
 .GRgSLq_root:has(.minimalui-stats) .GRgSLq_modes { min-width: 0; }
@@ -438,12 +645,20 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 [data-composer-input][data-minimalui-typed] {
   caret-color: var(--dsw-alias-state-business-primary) !important;
 }
-/* Fold keeps the transcript above perfectly still while the visible card really
-   shrinks: installCaretQuiet holds the composer seat's outer height across the
-   change and repairs, in the same frame, any scroll position a clamp still
-   swallowed. The scroll port itself is a 1fr <-> 0fr grid accordion, and once the
-   fold settles the reservation is released wherever the shrink clamps nothing,
-   so a short or scrolled-up transcript reclaims the space instead. */
+/* The main chat reserves only the folded bar: the seat keeps that footprint, and the
+   composer floats above the transcript instead of joining its flow. The seat is a flex
+   child with margin-top:auto, so a fixed min-height is exactly the floor it needs, and a
+   taller takeover panel (question, plan) still grows it. 72px = 40px toolbar + 8px card
+   padding + 24px bottom inset, the same bar the fold leaves behind. */
+${mainComposerSeat} { min-height: 72px !important; }
+${mainComposerSeat} ${composerStack} {
+  position: absolute; inset: auto 0 0;
+  /* Leave room for the toolbar, bottom inset and floating return button in short panes. */
+  --dsh-composer-text-max-height: min(336px, max(40px, calc(var(--dsh-conversation-viewport-height, 100dvh) - 144px)));
+}
+${mainScroll}:has(> ${normalSeat} ${composerStack}) .V4vHZW_toBottomSlot {
+  bottom: calc(var(${composerVisualHeight}, var(--dsh-composer-height, 152px)) + 16px);
+}
 .GRgSLq_card[data-minimalui-collapsed] { padding-top: 8px; gap: 0; }
 /* Constant toolbar floor in BOTH states: the expanded row is ~38px (34px send
    button + 4px pad), so a collapsed-only 40px floor made the row jump +2px at
@@ -477,14 +692,14 @@ ${activeComposerSeat} > * { pointer-events: auto; }
 .GRgSLq_card[data-minimalui-collapsed] .GRgSLq_activity { display: none; }
 .GRgSLq_card[data-minimalui-collapsed] .GRgSLq_primary:not(:has(svg rect)) { display: none; }
 /* Use matching, theme-aware glyphs in the permission button and menu. */
-${permissionIconRules.map(({ selector, mask }) => `${selector} { --minimalui-permission-glyph: ${mask}; }`).join('\n')}
+${permissionIconRules.map(({ selector, mask, warning }) => `${selector} { --minimalui-permission-glyph: ${mask};${warning ? ' color: var(--dsw-alias-state-warn-primary);' : ''} }`).join('\n')}
 ${knownPermissionIcon} > svg { display: none; }
 ${knownPermissionIcon}::after {
   content: "";
   display: block;
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   background-color: currentColor;
   mask: var(--minimalui-permission-glyph) center / contain no-repeat;
 }
@@ -499,9 +714,7 @@ ${knownPermissionIcon}::after {
 .GRgSLq_modes ._86kJGG_triggerLabel {
   position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
   max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 8px;
-  border-radius: 6px; border: 1px solid var(--dsw-alias-border-l1);
-  background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 18%); visibility: hidden; opacity: 0;
+  border-radius: var(--dsw-radius-sm); visibility: hidden; opacity: 0;
   pointer-events: none; transition: opacity 120ms ease, visibility 0s linear 120ms;
 }
 .GRgSLq_modes ._86kJGG_trigger:hover ._86kJGG_triggerLabel,
@@ -555,33 +768,78 @@ ${knownPermissionIcon}::after {
 .SNx2jG_frame:focus-within {
   opacity: 1; transform: translateY(-50%);
 }
-/* Session header: the four status cells are metadata, not navigation.
-   Flatten them to one quiet tertiary line so the title keeps the eye. */
-.an3WzG_headerActions { gap: 6px; margin-left: 12px; }
-.an3WzG_headerActions > *,
-.an3WzG_headerActions > * * {
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--dsw-alias-label-tertiary);
-  font-variant-numeric: tabular-nums;
+/* The preset is a label. Keep its native description and compact breakpoint. */
+.an3WzG_headerActions { gap: 4px; margin-left: 12px; }
+.an3WzG_headerActions .dscfja_label:has(> .dscfja_icon) {
+  --minimalui-header-icon: ${presetMask};
+  width: 24px; padding: 0; justify-content: center; gap: 0; font-size: 0;
+  color: var(--dsw-alias-label-secondary); background: transparent;
 }
-.an3WzG_headerActions > * {
-  opacity: .72;
-  transition: opacity 120ms ease;
+${headerButton} {
+  box-sizing: border-box; min-width: 28px; height: 28px; justify-content: center;
+  gap: 4px; padding: 0 5px; font-variant-numeric: tabular-nums;
 }
-.an3WzG_headerActions > *:hover,
-.an3WzG_headerActions > *:focus-within { opacity: 1; }
-/* Icon-first: word cells (agent team, agent preset) keep only the glyph, and the
-   count cells keep only the number. Nothing changes size on hover: a growing cell
-   would push its neighbours out from under the pointer and make the row flicker. */
-.an3WzG_headerActions > *:has(.dscfja_label),
-.an3WzG_headerActions > *:has(.dscfja_label) * { font-size: 0; }
-.rezYhW_count,
-.Ag-ohG_count {
-  /* The host text is a whole localized sentence; 2.2ch cut three-digit counts and could
-     clip mid-glyph in a proportional fallback font. */
-  display: inline-block; max-width: 3.2ch; overflow: hidden;
-  white-space: nowrap; text-overflow: clip; vertical-align: bottom;
+${headerButton} > .rezYhW_activitySlot { --minimalui-header-icon: ${teamMask}; }
+${headerButton} > .Ag-ohG_activitySlot { --minimalui-header-icon: ${jobsMask}; }
+${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot) {
+  position: relative; flex: none; width: 18px; height: 18px;
+}
+.an3WzG_headerActions .dscfja_label > .dscfja_icon,
+${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot) > * { display: none; }
+.an3WzG_headerActions .dscfja_label:has(> .dscfja_icon)::before,
+${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot)::before {
+  content: ''; display: block; flex: none; width: 18px; height: 18px;
+  background-color: currentColor; mask: var(--minimalui-header-icon) center / contain no-repeat;
+}
+/* The host uses the count's display value to decide whether hovering opens the menu.
+   Keep the localized string in place and let the compact rule hide it as usual. */
+${headerButton} > [data-minimalui-count] { font-size: 0; line-height: 0; }
+${headerButton} > [data-minimalui-count]::before {
+  content: attr(data-minimalui-count); font-size: 12px; font-weight: 500; line-height: 16px;
+}
+${headerButton}:has(> [data-minimalui-count="0"]) { gap: 0; }
+${headerButton} > [data-minimalui-count="0"]::before { content: none; }
+/* The host only mounts its compact glyph class when work is running. */
+${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot):has(> :is(.Ag-ohG_compactIcon, .rezYhW_compactIcon))::after {
+  content: ''; position: absolute; right: -1px; top: -1px; width: 5px; height: 5px;
+  background-color: var(--dsw-alias-state-business-primary); border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-base);
+}
+@keyframes minimalui-activity { 50% { opacity: .55; } }
+${actionButton} {
+  border-radius: var(--dsw-radius-sm); background: transparent;
+  transition: color 120ms ease, background-color 120ms ease;
+}
+${actionButton}:enabled { color: var(--dsw-alias-label-secondary); }
+${actionButton}:enabled:is(:hover, :focus-visible, [aria-expanded="true"], :has(> ._86kJGG_chevronOpen)) {
+  color: var(--dsw-alias-label-primary); background-color: var(--dsw-alias-interactive-bg-hover);
+}
+${actionButton}:focus-visible {
+  outline: 1.5px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: -2px; box-shadow: none;
+}
+${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-state-warn-primary); }
+.GRgSLq_modes ._86kJGG_trigger:disabled ._86kJGG_triggerIcon { color: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  ${headerButton} > .Ag-ohG_activitySlot:has(> .Ag-ohG_compactIcon)::after {
+    animation: minimalui-activity 2.2s ease-in-out infinite;
+  }
+  ${actionButton} > :is(svg, ._86kJGG_triggerIcon, .rezYhW_activitySlot, .Ag-ohG_activitySlot) {
+    transition: scale 110ms ease;
+  }
+  ${actionButton}:enabled:active > :is(svg, ._86kJGG_triggerIcon, .rezYhW_activitySlot, .Ag-ohG_activitySlot) { scale: .91; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ${actionButton} { transition: none; }
+}
+@media (forced-colors: active) {
+  .an3WzG_headerActions .dscfja_label::before,
+  ${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot)::before {
+    forced-color-adjust: none; background-color: ButtonText;
+  }
+  ${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot)::after {
+    forced-color-adjust: none; background-color: Highlight; outline: 1px solid Canvas;
+  }
 }
 .an3WzG_tabs { margin-top: 6px; }
 /* Session header row is intentionally left at the host default. The host's static
@@ -631,7 +889,7 @@ ${knownPermissionIcon}::after {
 }
 .minimalui-theme-toggle svg { width: 16px; height: 16px; display: block; }
 @media (prefers-reduced-motion: reduce) {
-  .an3WzG_headerActions > * { transition: none; }
+  .GRgSLq_modes :is(._86kJGG_chevron, ._86kJGG_triggerLabel) { transition: none; }
   [data-actions-reveal] ._1KfHza_actions,
   [data-composer-stat] { transition: none; }
   .minimalui-changes-toggle svg { transition: none; }
@@ -669,8 +927,12 @@ ${knownPermissionIcon}::after {
   --mui-ease-out: cubic-bezier(.16, 1, .3, 1);
   --mui-ease-in: cubic-bezier(.4, 0, 1, 1);
   --mui-dur-pop: 150ms;
-  --mui-dur-panel: 240ms;
+  --mui-dur-panel: 220ms;
   --mui-dur-collapse: 200ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --mui-dur-panel: 0ms; }
+  ${wideNav} .GAkraW_root:not(.GAkraW_rail) :is(.GAkraW_headerActions, .GAkraW_search, .wnFoaW_arrow) { transition: none; }
 }
 /* Popover / menu cards: the host fades the children of [data-menu-phase=enter] > *;
    layer a small rise + settle so the menu lands instead of flashing. We target the
@@ -695,13 +957,13 @@ ${knownPermissionIcon}::after {
 }
 /* Sidebars: the host animates the left frame's grid columns and the right
    (dsh-better-sidebar) panels through these shared duration/ease variables. Rescoping
-   them keeps both sidebars on one 240ms curve; the drag path still forces
+   them keeps both sidebars on one 220ms curve; the drag path still forces
    transition:none upstream, so resizing stays instant. */
 [data-animating] {
   --ds-transition-duration-slow: var(--mui-dur-panel);
   --ds-ease-in-out: var(--mui-ease-out);
 }
-[data-dsh-better-sidebar] {
+[data-dsh-better-sidebar], .acoR2W_panel[data-sidebar-right-session] {
   --ds-transition-duration-slow: var(--mui-dur-panel);
   --ds-transition-duration: 180ms;
   --ds-ease-in-out: var(--mui-ease-out);
@@ -788,8 +1050,13 @@ ${knownPermissionIcon}::after {
     const dictionaries = {
       // Host locale ids are exactly "zh" and "en"; a "zh-CN" key would fall back to English.
       zh: {
+        guideWorkspace: '工作区', guideDevelopment: '开发工具', guideOther: '扩展工具',
         speed: '生成速度', cache: '缓存命中', context: '上下文', noData: '暂无数据',
         group: '会话状态', rate: 'Token/秒', decode: '生成 Token',
+        // The footer of the context card is set in English on purpose: two short Latin
+        // labels keep the 264px card calm next to the Chinese legend above them. TPS is
+        // tokens per second, so the figure needs no unit of its own.
+        speedShort: 'TPS', cacheShort: 'KVCache', rateShort: 'tok/s',
         decodeTime: '生成耗时', llmTime: '模型耗时', toolTime: '工具耗时',
         ttft: '平均首 Token 等待', turns: '对话轮数', steps: '模型调用次数',
         input: '输入 Token', output: '输出 Token', read: '缓存读取', write: '缓存写入',
@@ -804,8 +1071,10 @@ ${knownPermissionIcon}::after {
         themeToLight: '切换到亮色', themeToDark: '切换到暗色',
       },
       en: {
+        guideWorkspace: 'Workspace', guideDevelopment: 'Development', guideOther: 'Extensions',
         speed: 'Generation speed', cache: 'Cache hit rate', context: 'Context', noData: 'No data yet',
         group: 'Session status', rate: 'tokens/s', decode: 'Generated tokens',
+        speedShort: 'TPS', cacheShort: 'KVCache', rateShort: 'tok/s',
         decodeTime: 'Generation time', llmTime: 'Model time', toolTime: 'Tool time',
         ttft: 'Average time to first token', turns: 'Turns', steps: 'Model calls',
         input: 'Input tokens', output: 'Output tokens', read: 'Cache read', write: 'Cache write',
@@ -845,23 +1114,15 @@ ${knownPermissionIcon}::after {
         ? Math.min(100, used / windowSize * 100) : null;
       return { speed, cache, input, used, windowSize, context };
     }
-    function StatIcon({ kind, percent }) {
+    function StatIcon({ percent }) {
       const h = React.createElement;
-      // One 16-unit grid for all three glyphs so the row stops bobbing: the old set mixed
-      // 6.9px, 11.7px and 11px of painted height at 15px, and its 1.7-unit stroke on a
-      // 24-unit grid painted 1.06px, landing on half pixels. Here one unit is one pixel,
-      // the stroke is a flat 1.4, and each glyph fills roughly the same optical box.
-      const shapes = kind === 'speed'
-        ? [h('path', { key: 'dial', d: 'M2.5 12A6.4 6.4 0 1 1 13.5 12' }),
-          h('path', { key: 'needle', d: 'M9 7.8 11.4 5.4' })]
-        : kind === 'cache'
-          ? [h('ellipse', { key: 'top', cx: 8, cy: 4, rx: 5.3, ry: 1.9 }),
-            h('path', { key: 'body', d: 'M2.7 4v8M13.3 4v8M2.7 8a5.3 1.9 0 0 0 10.6 0M2.7 12a5.3 1.9 0 0 0 10.6 0' })]
-          : [h('circle', { key: 'track', cx: 8, cy: 8, r: 5.4, opacity: .3 }),
-            h('circle', { key: 'fill', cx: 8, cy: 8, r: 5.4, pathLength: 100, strokeWidth: 2,
-              strokeDasharray: `${percent == null ? 0 : percent} 100`, transform: 'rotate(-90 8 8)' })];
-      return h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor',
-        strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, shapes);
+      const ring = { cx: 9, cy: 9, r: 6.75 };
+      // At high usage two round caps would close the last 6% of the track early.
+      const arc = Math.min(percent ?? 0, 100);
+      return h('svg', { viewBox: '0 0 18 18', fill: 'none', stroke: 'currentColor', 'aria-hidden': true },
+        h('circle', { ...ring, strokeWidth: 1.7, opacity: .46 }),
+        h('circle', { ...ring, pathLength: 100, strokeWidth: 2.5, strokeLinecap: percent >= 85 ? 'butt' : 'round',
+          opacity: percent > 0 ? 1 : 0, strokeDasharray: `${arc} 100`, transform: 'rotate(-90 9 9)' }));
     }
     function StatsToolbar({ useProjection, t, sessionId }) {
       const h = React.createElement;
@@ -870,54 +1131,49 @@ ${knownPermissionIcon}::after {
       const pressure = useProjection('contextPressure');
       const breakdown = useProjection('contextBreakdown');
       const values = metricReadings(stats, usage, pressure);
-      const [hover, setHover] = React.useState(null);
-      const [focused, setFocused] = React.useState(null);
-      const [open, setOpen] = React.useState(null);
+      // One button carries all three readings: the ring is the only glyph, and speed and
+      // cache live in its card. The card opens on click only — a hover preview carrying all
+      // three readings was one long line nobody read.
+      const [open, setOpen] = React.useState(false);
       const [position, setPosition] = React.useState({ visibility: 'hidden' });
       const root = React.useRef(null);
       const panel = React.useRef(null);
-      const buttons = React.useRef([]);
-      const hoverTimer = React.useRef(null);
-      const cancelHoverClose = React.useCallback(() => { clearTimeout(hoverTimer.current); }, []);
-      const leaveHover = () => {
-        cancelHoverClose();
-        hoverTimer.current = setTimeout(() => setHover(null), 180);
-      };
-      React.useEffect(() => () => cancelHoverClose(), [cancelHoverClose]);
+      const button = React.useRef(null);
       const popupId = React.useId();
-      const active = open ?? hover ?? focused;
-      const pinned = open !== null;
+      const active = open;
+      const pinned = open;
       const number = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0
         ? new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(v) : null;
-      const duration = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0
-        ? `${(v / 1000).toFixed(1)} ${t('seconds')}` : null;
-      const readings = [values.speed === null ? t('noData') : `${values.speed.toFixed(1)} ${t('rate')}`,
-        values.cache ?? t('noData'), values.context === null ? t('noData') : `${Math.round(values.context)}%`];
       const kinds = ['speed', 'cache', 'context'];
-      const rows = [
-        [['decode', number(stats?.decodeTokens)], ['decodeTime', duration(stats?.decodeMs)],
-          ['ttft', stats?.ttftSteps > 0 ? duration(stats.ttftMs / stats.ttftSteps) : null],
-          ['llmTime', duration(stats?.llmMs)], ['toolTime', duration(stats?.toolMs)],
-          ['turns', number(stats?.turns)], ['steps', number(stats?.steps)]],
-        [['input', number(values.input)], ['read', number(usage?.cacheReadTokens)],
-          ['write', number(usage?.cacheWriteTokens)], ['uncached', number(usage?.uncachedInputTokens)],
-          ['output', number(usage?.outputTokens)]],
-        [['used', values.context === null ? null : `~${number(values.used)} / ${number(values.windowSize)}`],
-          ['system', number(breakdown?.systemTokens)], ['tools', number(breakdown?.toolsTokens)],
-          ['messages', number(breakdown?.messageTokens)]],
-      ];
+      const readings = {
+        speed: values.speed === null ? t('noData') : `${values.speed.toFixed(1)} ${t('rateShort')}`,
+        cache: values.cache ?? t('noData'),
+        context: values.context === null ? t('noData') : `${Math.round(values.context)}%`,
+      };
+      // Nothing is shown on hover, so this string only feeds the accessible name.
+      const summary = kinds.map((kind) => `${t(kind)} ${readings[kind]}`).join(' · ');
+      const figures = values.context === null
+        ? null : `~${number(values.used)} / ${number(values.windowSize)}`;
+      // Shares drive both the stacked bar and the legend, so a missing breakdown leaves one
+      // neutral segment at the used share instead of an empty track.
+      const shares = breakdown ? [
+        ['system', breakdown.systemTokens, t('system')],
+        ['tools', breakdown.toolsTokens, t('tools')],
+        ['messages', breakdown.messageTokens, t('messages')],
+      ] : [];
+      const total = shares.reduce((sum, [, value]) => sum + (typeof value === 'number' ? value : 0), 0);
+      const segments = values.context === null ? []
+        : total > 0 ? shares.map(([tint, value]) => ({ tint, width: values.context * value / total }))
+          : [{ tint: null, width: values.context }];
       const dismiss = React.useCallback((restore = false) => {
-        cancelHoverClose();
-        if (restore && open !== null) buttons.current[open]?.focus({ preventScroll: true });
-        setOpen(null);
-        setHover(null);
-        setFocused(null);
-      }, [open, cancelHoverClose]);
+        if (restore && open) button.current?.focus({ preventScroll: true });
+        setOpen(false);
+      }, [open]);
       React.useEffect(() => {
-        cancelHoverClose(); setOpen(null); setHover(null); setFocused(null);
-      }, [sessionId, cancelHoverClose]);
+        setOpen(false);
+      }, [sessionId]);
       React.useEffect(() => {
-        if (active === null) return;
+        if (!active) return;
         const outside = (event) => { if (!root.current?.contains(event.target)) dismiss(); };
         const escape = (event) => {
           if (event.key === 'Escape') {
@@ -936,13 +1192,13 @@ ${knownPermissionIcon}::after {
         };
       }, [active, pinned, dismiss]);
       React.useLayoutEffect(() => {
-        if (active === null || !panel.current) return;
+        if (!active || !panel.current) return;
         const node = panel.current;
         // An owned HTML popover escapes composer overflow without reparenting any DOM.
         if (typeof node.showPopover === 'function') node.showPopover();
         else node.style.display = 'block';
         const place = () => {
-          const anchor = buttons.current[active]?.getBoundingClientRect();
+          const anchor = button.current?.getBoundingClientRect();
           if (!anchor) return;
           const box = node.getBoundingClientRect();
           const left = Math.max(12, Math.min(anchor.left, window.innerWidth - box.width - 12));
@@ -963,39 +1219,41 @@ ${knownPermissionIcon}::after {
           if (typeof node.hidePopover === 'function' && node.matches(':popover-open')) node.hidePopover();
         };
       }, [active, pinned]);
-      const detailRows = active === null ? [] : rows[active].filter(([, value]) => value !== null);
+      // The pinned dialog is the native context card: figures, stacked bar, three legend rows,
+      // and one footer line for the two readings that have no share of the window.
+      const card = h('div', null,
+        figures ? h('div', { className: 'minimalui-meter-head' },
+          h('span', { className: 'minimalui-meter-headline' }, t('context')),
+          h('span', { className: 'minimalui-meter-percent' }, readings.context),
+          h('span', { className: 'minimalui-meter-figures' }, figures)) : null,
+        segments.length ? h('div', { className: 'minimalui-meter-bar', 'aria-hidden': true },
+          segments.filter((segment) => segment.width > 0).map((segment) => h('span', {
+            key: segment.tint ?? 'total', className: 'minimalui-meter-seg',
+            'data-tint': segment.tint ?? undefined, style: { width: `${segment.width}%` },
+          }))) : null,
+        shares.length ? h('dl', { className: 'minimalui-meter-rows' }, shares.map(([tint, value, label]) =>
+          h('div', { key: tint, className: 'minimalui-meter-row' },
+            h('dt', null,
+              h('span', { className: 'minimalui-meter-swatch', 'data-tint': tint, 'aria-hidden': true }),
+              label),
+            h('dd', null, typeof value === 'number' ? `~${number(value)}` : t('noData'))))) : null,
+        h('div', { className: 'minimalui-meter-foot' },
+          h('span', null, `${t('speedShort')} `,
+            h('b', null, values.speed === null ? t('noData') : values.speed.toFixed(1))),
+          h('span', null, `${t('cacheShort')} `, h('b', null, readings.cache))));
       return h('span', { ref: root, className: 'minimalui-stats', role: 'group', 'aria-label': t('group') },
-        kinds.map((kind, index) => h('button', {
-          key: kind, ref: (node) => { buttons.current[index] = node; }, type: 'button',
-          className: 'minimalui-stat', 'data-warning': index === 2 && values.context >= 85 ? '' : undefined,
-          'aria-label': `${t(kind)}: ${readings[index]}`, 'aria-haspopup': 'dialog',
-          'aria-expanded': open === index, 'aria-controls': active === index ? popupId : undefined,
-          'aria-describedby': !pinned && active === index ? popupId : undefined,
-          onPointerEnter: (event) => {
-            if (event.pointerType === 'mouse') { cancelHoverClose(); setHover(index); }
-          },
-          onPointerLeave: leaveHover, onFocus: () => setFocused(index),
-          onBlur: () => setFocused(null),
-          onClick: () => {
-            cancelHoverClose(); setHover(null); setFocused(null);
-            setOpen((previous) => previous === index ? null : index);
-          },
-        }, h(StatIcon, { kind, percent: values.context }))),
-        active === null ? null : h('div', {
-          key: `${active}-${pinned}`, ref: panel, id: popupId, className: 'minimalui-popup',
-          popover: 'manual', style: position, role: pinned ? 'dialog' : 'tooltip',
-          onPointerEnter: (event) => {
-            if (event.pointerType === 'mouse') { cancelHoverClose(); setHover(active); }
-          }, onPointerLeave: leaveHover,
-          tabIndex: pinned ? -1 : undefined, 'aria-label': pinned ? t(kinds[active]) : undefined,
-        }, pinned ? [
-          h('h3', { key: 'title' }, `${t(kinds[active])} · ${readings[active]}`),
-          detailRows.length ? h('dl', { key: 'rows' }, detailRows.flatMap(([key, value]) => [
-            h('dt', { key: `${key}-label` }, t(key)), h('dd', { key }, value),
-          ])) : h('p', { key: 'empty' }, t('noData')),
-          active === 1 && values.input > 0 ? h('p', { key: 'note' }, t('cacheNote')) : null,
-          active === 2 && values.context !== null ? h('p', { key: 'note' }, t('estimated')) : null,
-        ] : `${t(kinds[active])} · ${readings[active]}`));
+        h('button', {
+          ref: button, type: 'button', className: 'minimalui-stat',
+          'data-warning': values.context >= 85 ? '' : undefined,
+          'aria-label': summary, 'aria-haspopup': 'dialog', 'aria-expanded': open,
+          'aria-controls': open ? popupId : undefined,
+          onClick: () => setOpen((previous) => !previous),
+        }, h(StatIcon, { percent: values.context })),
+        open ? h('div', {
+          ref: panel, id: popupId, className: 'minimalui-popup',
+          popover: 'manual', style: position, role: 'dialog',
+          tabIndex: -1, 'aria-label': t('group'),
+        }, card) : null);
     }
     // Reuses the host panel classes so the look is unchanged, and adds a real dismiss.
     function TodoPanelWithDismiss({ useProjection, t }) {
@@ -1218,64 +1476,50 @@ ${knownPermissionIcon}::after {
       React.useEffect(() => { resync.current?.(); }, [t]);
       return null;
     }
-    // The header status cells are iconified by CSS, so their words are kept as the
-    // native title: the browser draws it at the cursor, so it cannot be misplaced,
-    // and the row keeps its exact layout instead of reflowing under the pointer.
-    function HeaderCellTitles() {
-      React.useEffect(() => {
-        let host = null;
-        let pending = 0;
-        // Cells this plugin has written to, with the title each had before: unmounting
-        // must not strip a title the host set itself.
-        const touched = new Map();
-        const hostObserver = new MutationObserver(schedule);
-        function sync() {
-          pending = 0;
-          if (!host || !host.isConnected) return;
-          for (const cell of host.children) {
-            const text = (cell.textContent || '').replace(/\s+/g, ' ').trim();
-            if (!text || cell.getAttribute('title') === text) continue;
-            if (!touched.has(cell)) touched.set(cell, cell.getAttribute('title'));
-            cell.setAttribute('title', text);
-          }
+    // Preserve the host's localized text, accessible names, tooltips and menu triggers.
+    // Measure neither words nor digits: a translated count can occur anywhere in the label.
+    function installHeaderCounts(doc) {
+      const preset = '.an3WzG_headerActions .dscfja_label';
+      const selector = `${preset}, .an3WzG_headerActions button > :is([data-job-count], [data-subagent-count])`;
+      const titles = new WeakMap();
+      const attr = 'data-minimalui-count';
+      const sync = (node) => {
+        if (node.matches(preset)) {
+          const previous = titles.get(node);
+          const original = previous?.shown === node.title ? previous.original : node.getAttribute('title');
+          const name = node.textContent.trim();
+          const shown = name && original && !original.includes(name) ? `${name} · ${original}` : original || name;
+          titles.set(node, { original, shown });
+          if (node.title !== shown) node.title = shown;
+          return;
         }
-        function schedule() {
-          if (!pending) pending = requestAnimationFrame(sync);
+        const count = node.textContent.match(/\p{Nd}+/u)?.[0];
+        if (count) node.setAttribute(attr, count);
+        else node.removeAttribute(attr);
+      };
+      const scan = (root) => {
+        if (root.matches?.(selector)) sync(root);
+        root.querySelectorAll(selector).forEach(sync);
+      };
+      const observer = new MutationObserver((records) => {
+        for (const record of records) {
+          const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+          if (target?.matches(selector)) sync(target);
+          for (const node of record.addedNodes) if (node.nodeType === 1) scan(node);
         }
-        // The header is rebuilt per session, so re-attach whenever it is replaced.
-        const bodyObserver = new MutationObserver((records) => {
-          if (!records.some((record) => [...record.addedNodes, ...record.removedNodes]
-            .some((node) => node.nodeType === 1))) return;
-          const next = document.querySelector('.an3WzG_headerActions');
-          if (next !== host) {
-            hostObserver.disconnect();
-            host = next;
-            if (host) hostObserver.observe(host, {
-              childList: true, subtree: true, characterData: true,
-            });
-          }
-          schedule();
+      });
+      scan(doc);
+      observer.observe(doc.body, { subtree: true, childList: true, characterData: true, attributeFilter: ['title'] });
+      return () => {
+        observer.disconnect();
+        doc.querySelectorAll(preset).forEach(node => {
+          const saved = titles.get(node);
+          if (!saved || node.title !== saved.shown) return;
+          if (saved.original === null) node.removeAttribute('title');
+          else node.title = saved.original;
         });
-        // The header usually already exists when this effect runs (plugin reload, or an
-        // already open session), so attach once now instead of waiting for a mutation.
-        host = document.querySelector('.an3WzG_headerActions');
-        if (host) {
-          hostObserver.observe(host, { childList: true, subtree: true, characterData: true });
-          schedule();
-        }
-        bodyObserver.observe(document.body, { childList: true, subtree: true });
-        return () => {
-          bodyObserver.disconnect();
-          hostObserver.disconnect();
-          if (pending) cancelAnimationFrame(pending);
-          for (const [cell, original] of touched) {
-            if (original === null) cell.removeAttribute('title');
-            else cell.setAttribute('title', original);
-          }
-          touched.clear();
-        };
-      }, []);
-      return null;
+        doc.querySelectorAll(`[${attr}]`).forEach(node => node.removeAttribute(attr));
+      };
     }
     // True once the dock cell installed the controller-backed listener; the shell-level
     // watchdog below only arms its Escape fallback while this is still false.
@@ -1858,7 +2102,7 @@ ${knownPermissionIcon}::after {
               continue;
             }
             const card = seat.querySelector(CARD);
-            if (!card) continue;
+            if (!card || seat.matches(mainComposerSeat)) continue;
             const scroller = card.closest('[data-conversation-scroll]');
             const span = scroller ? foldWindows.get(scroller) : null;
             if (!span || Date.now() > span.until) continue;
@@ -1891,6 +2135,40 @@ ${knownPermissionIcon}::after {
         if (scroller) foldWindows.set(scroller, { top: scroller.scrollTop, until: Date.now() + FOLD_WINDOW_MS });
         settleTimers.set(seat, setTimeout(() => settleSeat(card, seat), FOLD_SETTLE_MS));
       };
+      // Keep the floating return button above the visible card without changing the host's
+      // composer-height measurement for transcript layout.
+      const overlayStacks = new Map();
+      const forgetStack = (stack, scroller) => {
+        stackObserver.unobserve(stack);
+        overlayStacks.delete(stack);
+        scroller.style.removeProperty(composerVisualHeight);
+      };
+      const stackObserver = typeof ResizeObserver === 'function' ? new ResizeObserver((entries) => {
+        for (const { target: stack } of entries) {
+          const scroller = overlayStacks.get(stack);
+          if (!scroller) continue;
+          if (!scroller.contains(stack) || !scroller.isConnected) {
+            forgetStack(stack, scroller);
+            continue;
+          }
+          const height = stack.offsetHeight;
+          if (height) scroller.style.setProperty(composerVisualHeight, `${height}px`);
+          else scroller.style.removeProperty(composerVisualHeight);
+        }
+      }) : null;
+      const observeStack = (card) => {
+        if (!stackObserver) return;
+        const stack = card.closest(composerStack);
+        if (!stack || overlayStacks.has(stack)) return;
+        const scroller = stack.closest('[data-conversation-scroll]');
+        const content = scroller?.closest('[data-conversation-content]');
+        if (!content?.matches('.an3WzG_body:not(.an3WzG_embeddedBody)')) return;
+        for (const [previous, owner] of overlayStacks) {
+          if (owner === scroller || !previous.isConnected) forgetStack(previous, owner);
+        }
+        overlayStacks.set(stack, scroller);
+        stackObserver.observe(stack);
+      };
       const sync = (editor) => {
         if (!editor) return;
         const hasText = (editor.textContent ?? '').trim().length > 0;
@@ -1898,6 +2176,7 @@ ${knownPermissionIcon}::after {
         else editor.removeAttribute('data-minimalui-typed');
         const card = editor.closest?.(CARD);
         if (!card) return;
+        observeStack(card);
         // Written before the early return below so a card that keeps its fold state still
         // gets the marker recomputed: the caret stays hidden until the user really engages.
         card.toggleAttribute('data-minimalui-engaged', engaged.has(editor));
@@ -1914,7 +2193,7 @@ ${knownPermissionIcon}::after {
         }
         // Hold BEFORE the marker flips: the fold only changes the composer's own height, so
         // pinning it first means the scroll content height never changes at all.
-        if (seat) holdSeat(card, seat, wantCollapsed);
+        if (seat && !seat.matches(mainComposerSeat)) holdSeat(card, seat, wantCollapsed);
         if (wantCollapsed) card.setAttribute('data-minimalui-collapsed', '');
         else card.removeAttribute('data-minimalui-collapsed');
       };
@@ -1988,7 +2267,7 @@ ${knownPermissionIcon}::after {
             // A click on the folded bar's empty space: unfold and start writing.
             engaged.add(editor);
             sync(editor);
-            try { editor.focus(); } catch (error) {}
+            try { editor.focus({ preventScroll: true }); } catch (error) {}
             return;
           }
           // Expanded: clicking the blank area (not the editor/controls) folds it back.
@@ -2025,6 +2304,7 @@ ${knownPermissionIcon}::after {
       // floor, release it where the fold cannot move anything.
       const applyResize = () => {
         doc.querySelectorAll('[data-composer-seat]').forEach((seat) => {
+          if (seat.matches(mainComposerSeat)) return;
           const card = seat.querySelector('.GRgSLq_card');
           if (!card) {
             clearSettle(seat);
@@ -2084,6 +2364,8 @@ ${knownPermissionIcon}::after {
       return () => {
         observer.disconnect();
         if (seatObserver) seatObserver.disconnect();
+        for (const [stack, scroller] of overlayStacks) forgetStack(stack, scroller);
+        stackObserver?.disconnect();
         doc.querySelectorAll('[data-composer-seat]').forEach((seat) => {
           clearSettle(seat);
           seat.style.minHeight = '';
@@ -2110,6 +2392,243 @@ ${knownPermissionIcon}::after {
         doc.removeEventListener('touchmove', onFoldScroll, { capture: true });
       };
     }
+    // Animate only the hover paint. No row is moved, cloned or taken out of tab order.
+    function installSidebarMotion(doc) {
+      const reduce = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)');
+      const active = new Set();
+      const play = (node, frames, duration, options = {}) => {
+        if (reduce.matches || !node.animate) return;
+        const animation = node.animate(frames, { duration, easing: 'cubic-bezier(.2,.7,.25,1)', ...options });
+        active.add(animation);
+        animation.onfinish = animation.oncancel = () => active.delete(animation);
+        return animation;
+      };
+      const stop = () => {
+        for (const animation of active) animation.cancel();
+        active.clear();
+      };
+      const last = new WeakMap();
+      const placeHint = event => {
+        const row = event.target.closest?.(guideRow);
+        const list = row?.closest(guide);
+        if (!list || row.contains(event.relatedTarget)) return;
+        const hint = row.querySelector('.p2k40q_entryDescription, [class~="-4GESq_description"]');
+        if (!hint) return;
+        const bounds = list.getBoundingClientRect(), rect = row.getBoundingClientRect();
+        const below = bounds.bottom - rect.bottom;
+        row.toggleAttribute('data-mui-hint-above', below < hint.offsetHeight + 4 && rect.top - bounds.top > below);
+      };
+      const over = event => {
+        if (event.pointerType === 'touch') return;
+        placeHint(event);
+        if (reduce.matches || event.buttons) return;
+        const row = event.target.closest?.(`${guideRow}, ${navRow}, ${glideRow}`);
+        const list = row?.closest(`${guide}, ${wideNav} .wtg9ga_scrollArea, ${glideList}`);
+        if (!list || row.contains(event.relatedTarget)) return;
+        const previous = last.get(list);
+        if (previous?.row === row) return;
+        const next = { row, time: event.timeStamp };
+        last.set(list, next);
+        if (!previous || !list.contains(previous.row)) return;
+        // On a fast sweep start from the current painted position, not the last row's center.
+        const running = previous.animation?.playState === 'running';
+        const progress = running ? previous.animation.effect.getComputedTiming().progress ?? 1 : 1;
+        if (running) previous.animation.cancel();
+        if (!previous.row.contains(event.relatedTarget) && event.timeStamp - previous.time > 350) return;
+        const from = previous.row.getBoundingClientRect(), to = row.getBoundingClientRect();
+        const distance = from.top - to.top;
+        if (Math.abs(distance) > 96 || !distance) return;
+        const delta = distance + (running ? previous.delta * (1 - progress) : 0);
+        next.delta = delta;
+        next.animation = play(row, [{ translate: `0 ${delta}px`, opacity: .55 }, { translate: '0 0', opacity: 1 }], 160, { pseudoElement: '::before' });
+      };
+      // React removes collapsed sessions immediately. Animate the group's occupied space
+      // only for a deliberate toggle, never when history streams in or a drag reorders it.
+      const toggle = event => {
+        if (reduce.matches || event.target.closest?.('button, input, [role="menuitem"]')) return;
+        const row = event.target.closest?.('.wnFoaW_projectRow[aria-expanded]');
+        const group = row?.closest('.GAkraW_groupSection');
+        if (!group || !group.closest(wideNav)) return;
+        const was = row.getAttribute('aria-expanded');
+        const height = group.getBoundingClientRect().height;
+        const frame = requestAnimationFrame(() => {
+          pending.delete(frame);
+          if (!row.isConnected || row.getAttribute('aria-expanded') === was || reduce.matches) return;
+          for (const anim of active) if (anim.effect.target === group) anim.cancel();
+          const next = group.getBoundingClientRect().height;
+          if (Math.abs(next - height) < 1) return;
+          const opening = was === 'false';
+          play(group, [{ height: `${height}px`, overflow: 'clip' }, { height: `${next}px`, overflow: 'clip' }], opening ? 180 : 160);
+          if (opening) for (const child of group.children) {
+            if (!child.contains(row) && child.getBoundingClientRect().height) play(child, [{opacity: 0}, {opacity: 1}], 180);
+          }
+        });
+        pending.add(frame);
+      };
+      const pending = new Set();
+      doc.addEventListener('pointerover', over, true);
+      doc.addEventListener('focusin', placeHint, true);
+      doc.addEventListener('click', toggle, true);
+      reduce.addEventListener('change', stop);
+      return () => {
+        doc.removeEventListener('pointerover', over, true);
+        doc.removeEventListener('focusin', placeHint, true);
+        doc.querySelectorAll('[data-mui-hint-above]').forEach(node => node.removeAttribute('data-mui-hint-above'));
+        doc.removeEventListener('click', toggle, true);
+        reduce.removeEventListener('change', stop);
+        for (const id of pending) cancelAnimationFrame(id);
+        stop();
+      };
+    }
+    const ANCHOR_REASONING = '[data-variant="think"] [data-disclosure-row][data-expandable][role="button"][aria-expanded]';
+    const ANCHOR_DISCLOSURE = `button[aria-expanded]:not(:disabled):is([data-turn-process], [data-step-process] [data-process-activity][aria-controls]), ${ANCHOR_REASONING}`;
+    const ANCHOR_SCROLL_PORT = '[data-conversation-scroll]';
+    const ANCHOR_TURN_SPACER = '[data-chat-turn-spacer]';
+    const ANCHOR_FOLDING = '[data-chat-motion="collapse"], [data-input-fold]';
+    const ANCHOR_FOLD_TIMEOUT_MS = 500;
+    const ANCHOR_SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
+    function spacerUnderContent(restoredTop, clientHeight, contentHeight, spacerHeight) {
+      if (restoredTop === 0) return 0;
+      const wanted = restoredTop + clientHeight - contentHeight;
+      return Math.max(0, Math.min(spacerHeight, wanted));
+    }
+    function installTranscriptAnchor(doc) {
+      const openedAt = new WeakMap();
+      const pending = new Map();
+      const cancel = (scroller) => {
+        const entry = pending.get(scroller);
+        if (!entry) return;
+        cancelAnimationFrame(entry.frame);
+        entry.observer?.disconnect();
+        pending.delete(scroller);
+      };
+      const spacerHeight = (spacer) => Number.parseFloat(spacer?.style.height) || 0;
+      const restore = (scroller, saved) => {
+        const { clientHeight, scrollHeight } = scroller;
+        const spacer = scroller.querySelector(ANCHOR_TURN_SPACER);
+        const height = spacerHeight(spacer);
+        const contentHeight = scrollHeight - height;
+        // A position on the floor of the real content is the tail of the transcript, and
+        // there the spacer is nothing but blank room under the last line: it shows up as a
+        // gap between the text and the composer, and no amount of scrolling removes it
+        // because it *is* the bottom. Restoring it faithfully is what left that gap behind,
+        // so the tail drops it and lands flush instead.
+        const bareFloor = Math.max(0, contentHeight - clientHeight);
+        const tail = saved.top >= bareFloor - 0.5;
+        // Above the tail the spacer is the room that lets the original position exist at
+        // all, so it is clamped to what the position needs but never grown.
+        const floor = tail ? bareFloor : Math.max(0, contentHeight + Math.min(height, saved.padding) - clientHeight);
+        const top = Math.min(saved.top, floor);
+        if (spacer) {
+          const next = tail ? 0 : spacerUnderContent(top, clientHeight, contentHeight, height);
+          if (height - next > 0.5) spacer.style.height = next <= 0 ? '' : `${Math.ceil(next)}px`;
+        }
+        if (Math.abs(scroller.scrollTop - top) > 0.5) scroller.scrollTop = top;
+        return spacer;
+      };
+      const sessionOf = (scroller) => scroller.closest('[data-conversation-session]')?.getAttribute('data-conversation-session');
+      const onDisclosure = (toggle) => {
+        const scroller = toggle?.closest(ANCHOR_SCROLL_PORT);
+        if (!scroller) return;
+        const session = sessionOf(scroller);
+        const previous = pending.get(scroller);
+        cancel(scroller);
+        const expanded = toggle.getAttribute('aria-expanded');
+        if (expanded === 'false') {
+          // Capture before the host's handler, then let opening and scroll follow run.
+          if (previous?.toggle === toggle && previous.session === session) {
+            openedAt.set(toggle, previous.saved);
+          } else {
+            const top = scroller.scrollTop;
+            const height = spacerHeight(scroller.querySelector(ANCHOR_TURN_SPACER));
+            const padding = spacerUnderContent(top, scroller.clientHeight, scroller.scrollHeight - height, height);
+            openedAt.set(toggle, { scroller, session, top, padding });
+          }
+          return;
+        }
+        const opened = openedAt.get(toggle);
+        openedAt.delete(toggle);
+        if (expanded !== 'true' || opened?.scroller !== scroller || opened.session !== session) return;
+        const entry = { toggle, session, saved: opened, frame: 0 };
+        let started;
+        let idle = false;
+        let sawMotion = false;
+        const afterFold = (now) => {
+          started ??= now;
+          if (!toggle.isConnected || !scroller.isConnected || !scroller.clientHeight
+            || sessionOf(scroller) !== session || now - started >= ANCHOR_FOLD_TIMEOUT_MS) {
+            pending.delete(scroller);
+            return;
+          }
+          // Native fold motion owns scroll and spacer until it clears its marker. Let one
+          // extra frame pass after that so its final scroll write has also landed.
+          const folding = scroller.querySelector(ANCHOR_FOLDING) !== null;
+          if (folding) sawMotion = true;
+          const settled = toggle.getAttribute('aria-expanded') === 'false' && !folding;
+          if (settled && (idle || !sawMotion)) {
+            const spacer = restore(scroller, entry.saved);
+            if (sawMotion || !spacer || typeof MutationObserver !== 'function') {
+              pending.delete(scroller);
+              return;
+            }
+            // An instant fold can still trigger ChatViewport.keepAboveClosing in the
+            // host's ResizeObserver after this rAF. Catch that spacer write before paint.
+            // Disconnect before restoring so our own style change cannot trigger a loop.
+            entry.observer = new MutationObserver(() => {
+              if (pending.get(scroller) !== entry || !spacerHeight(spacer)) return;
+              cancel(scroller);
+              if (toggle.isConnected && scroller.isConnected && scroller.clientHeight
+                && sessionOf(scroller) === session && toggle.getAttribute('aria-expanded') === 'false'
+                && scroller.querySelector(ANCHOR_TURN_SPACER) === spacer && !scroller.querySelector(ANCHOR_FOLDING)) {
+                restore(scroller, entry.saved);
+              }
+            });
+            entry.observer.observe(spacer, { attributes: true, attributeFilter: ['style'] });
+            entry.frame = requestAnimationFrame(() => cancel(scroller));
+            return;
+          }
+          idle = settled;
+          entry.frame = requestAnimationFrame(afterFold);
+        };
+        pending.set(scroller, entry);
+        entry.frame = requestAnimationFrame(afterFold);
+      };
+      const onClick = (event) => {
+        if (event.target instanceof Element) onDisclosure(event.target.closest(ANCHOR_DISCLOSURE));
+      };
+      const onUserMove = (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (event.type === 'pointerdown' && target.closest(ANCHOR_DISCLOSURE)) return;
+        const scroller = target.closest(ANCHOR_SCROLL_PORT);
+        if (scroller) cancel(scroller);
+      };
+      const onKeyDown = (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          if (target.matches(ANCHOR_REASONING)) {
+            onDisclosure(target);
+            return;
+          }
+          if (target.closest(ANCHOR_DISCLOSURE)) return;
+        }
+        if (ANCHOR_SCROLL_KEYS.has(event.key)) onUserMove(event);
+      };
+      doc.addEventListener('click', onClick, true);
+      doc.addEventListener('pointerdown', onUserMove, true);
+      doc.addEventListener('wheel', onUserMove, { capture: true, passive: true });
+      doc.addEventListener('touchmove', onUserMove, { capture: true, passive: true });
+      doc.addEventListener('keydown', onKeyDown, true);
+      return () => {
+        for (const scroller of pending.keys()) cancel(scroller);
+        doc.removeEventListener('click', onClick, true);
+        doc.removeEventListener('pointerdown', onUserMove, true);
+        doc.removeEventListener('wheel', onUserMove, { capture: true });
+        doc.removeEventListener('touchmove', onUserMove, { capture: true });
+        doc.removeEventListener('keydown', onKeyDown, true);
+      };
+    }
     function MinimalUI() {
       try { globalThis.__minimalUiMark?.('render:MinimalUI'); } catch (error) {}
       // Document-level capture listeners, installed once and disposed with the cell.
@@ -2133,8 +2652,25 @@ ${knownPermissionIcon}::after {
       }, []);
       // React owns the style tag: disabling the plugin unmounts and removes it.
       return React.createElement('style', {
-        'data-dsh-minimal-ui': '0.10.65',
+        'data-dsh-minimal-ui': pluginVersion,
       }, css);
+    }
+    function NavigationUI({ t, useSessions, useWorkspaces }) {
+      React.useEffect(() => installSidebarMotion(document), []);
+      // The host drops folderActive when a project closes. Match the main session
+      // directly, including on a switch between two collapsed workspaces.
+      const current = useSessions(state => Object.values(state.byId).find(s => s.retainedBy?.mainView > 0)?.id);
+      const workspace = useWorkspaces(state => current && state.items.find(w => w.sessionIds.includes(current))?.workspaceId);
+      const selected = workspace ? `${wideNav} .wnFoaW_projectRow[data-row-key="workspace:${CSS.escape(workspace)}"]:not(:hover, .wnFoaW_menuOpen) {
+        background-color: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 62%, transparent);
+      }` : '';
+      const label = key => JSON.stringify(t(key)).replaceAll('<', '\\3c ');
+      return React.createElement(React.Fragment, null, React.createElement(MinimalUI),
+        React.createElement('style', null, `${guide} {
+          --mui-workspace-label: ${label('guideWorkspace')};
+          --mui-dev-label: ${label('guideDevelopment')};
+          --mui-extra-label: ${label('guideOther')};
+        } ${selected}`));
     }
     bootMark('factory:plugin-ready');
     // Fold the desktop's Windows caption menubar (应用 / 编辑) into one hamburger icon whose
@@ -2677,8 +3213,8 @@ ${knownPermissionIcon}::after {
         }, ThemeToggle));
         bootMark('step:7-overlay-cell');
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-          name: 'shell.overlay', id: 'local-minimal-ui', order: -100,
-        }, MinimalUI));
+          name: 'shell.overlay', id: 'local-minimal-ui', order: -100, locale: statsNamespace,
+        }, NavigationUI));
         bootMark('step:8-stats-cell');
         ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
           name: 'conversation.input.left', id: 'local-minimal-ui-stats', order: -10,
@@ -2700,11 +3236,8 @@ ${knownPermissionIcon}::after {
           name: 'conversation.input.dock', id: 'local-minimal-ui-changes', order: 7,
           locale: statsNamespace,
         }, ChangesFold));
-        // Renders nothing: it gives the iconified header cells a native title.
-        ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-          name: 'conversation.input.dock', id: 'local-minimal-ui-header-titles', order: 8,
-          locale: statsNamespace,
-        }, HeaderCellTitles));
+        // One observer covers all session headers, including panes without a composer.
+        ctx.effect(() => installHeaderCounts(document));
         // Resolve the session controller exactly as the host's slash-menu entry does.
         // A missing/retained-less scope must not break the dock: fall back to no controller.
         // Both services are probed for the same reason; the composer can mount long after
@@ -2739,6 +3272,8 @@ ${knownPermissionIcon}::after {
             if (typeof disposeSlot === 'function') disposeSlot();
           };
         });
+        // Restore the pre-open reading position after the host folds a work or reasoning block.
+        ctx.effect(() => installTranscriptAnchor(document));
         // Collapse the desktop Windows caption menubar (应用 / 编辑) into one hamburger icon.
         ctx.effect(() => installWindowsCaptionMenu());
         bootMark('apply:exit');

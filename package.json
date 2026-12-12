@@ -1,6 +1,6 @@
 {
   "name": "dsh-minimal-ui",
-  "version": "0.10.66",
+  "version": "0.10.77",
   "type": "module",
   "description": "A reading-focused, minimal interface for DeepSeek Harness.",
   "license": "MIT",
@@ -26,7 +26,7 @@
     "typography"
   ],
   "scripts": {
-    "test": "node tests/package-check.mjs && node tests/boot-check.mjs && node tests/metrics-check.mjs && node tests/guide-check.mjs && node tests/theme-check.mjs && node tests/todo-check.mjs && node tests/seat-hold-check.mjs && node tests/caption-handoff-check.mjs && node tests/seat-pointer-check.mjs"
+    "test": "node tests/package-check.mjs && node tests/boot-check.mjs && node tests/metrics-check.mjs && node tests/guide-check.mjs && node tests/theme-check.mjs && node tests/todo-check.mjs && node tests/seat-hold-check.mjs && node tests/caption-handoff-check.mjs && node tests/seat-pointer-check.mjs && node tests/glide-check.mjs"
   },
   "engines": {
     "dsh": ">=0.2.2-rc.1 <0.2.3-0"
