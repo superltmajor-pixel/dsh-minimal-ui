@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-minimal-ui',
   factory(require) {
-    const pluginVersion = '0.10.77';
+    const pluginVersion = '0.11.5';
     // Keep initialization failures visible without logging ordinary renders or activations.
     const bootMark = (tag, extra) => {
       try {
@@ -39,11 +39,11 @@ window.__ModuleLoader__.load({
         artwork: '<path stroke-width="1.45" d="M6 9.4q4-5.5 8 0-4 5.5-8 0Z"/><circle cx="10" cy="9.4" r="1.15" fill="black" stroke="none"/>',
       },
       { // Workspace write
-        nativePath: 'M6.4209 1.68067C7.43922',
+        nativePath: 'M6.4209 1.68067C7.43922', currentPath: 'M14 6.68994V4L9.40444',
         artwork: '<path stroke-width="1.35" d="m7.1 12.3.55-2.35 4-4 1.8 1.8-4 4Z"/>',
       },
       { // Full access
-        nativePath: 'M8 4.39209V9.89209', warning: true,
+        nativePath: 'M8 4.39209V9.89209', currentPath: 'M8 4.5V10', warning: true,
         artwork: '<path d="M10 6.1v3.7m0 2.8v.05"/>',
       },
       { // Auto review
@@ -51,14 +51,15 @@ window.__ModuleLoader__.load({
         artwork: '<path d="m6.95 9.6 2.05 2 4.1-4.25"/>',
       },
     ];
-    const permissionIconHost = ':is(._86kJGG_triggerIcon, button[role="menuitem"] > ._itemIcon_70kcw_233)';
+    const permissionIconHost = ':is(._86kJGG_triggerIcon, button[role="menuitem"] > :is(._itemIcon_70kcw_233, [class$="_itemIcon"]))';
     const iconMask = (artwork) => {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="black" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${artwork}</svg>`;
       return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
     };
     const shield = '<path d="M9.1 1.95a2.4 2.4 0 0 1 1.8 0l5.15 2.1c.73.3 1.15.9 1.15 1.7v3.1c0 4.15-2.8 7.35-6.43 9.12a1.8 1.8 0 0 1-1.54 0C5.6 16.2 2.8 13 2.8 8.85v-3.1c0-.8.42-1.4 1.15-1.7Z"/>';
-    const permissionIconRules = permissionIcons.map(({ nativePath, artwork, warning }) => {
-      const selector = `${permissionIconHost}:has(> svg > path[d^="${nativePath}"])`;
+    const permissionIconRules = permissionIcons.map(({ nativePath, currentPath, artwork, warning }) => {
+      const paths = [nativePath, currentPath].filter(Boolean).map(d => `> svg > path[d^="${d}"]`);
+      const selector = `${permissionIconHost}:has(${paths.join(', ')})`;
       return { selector, mask: iconMask(shield + artwork), warning };
     });
     const presetMask = iconMask('<path d="M4.15 10.6a6.25 6.25 0 0 1 2.3-5.15m7.1 0a6.25 6.25 0 0 1 2.3 5.15M7.25 15.6a6.25 6.25 0 0 0 5.5 0"/><circle cx="10" cy="4.35" r="2.35"/><circle cx="4.65" cy="13.8" r="2.35"/><circle cx="15.35" cy="13.8" r="2.35"/>');
@@ -81,13 +82,14 @@ window.__ModuleLoader__.load({
     const navRow = ':is(.wtg9ga_panelEntry, .wtg9ga_moreAnchor .wtg9ga_panelRow, .wnFoaW_projectRow, .wnFoaW_sessionRow:not(.wnFoaW_dropBefore, .wnFoaW_dropAfter))';
     // Secondary surfaces: menus, pickers, tabs and the settings dialog's own nav.
     const glideList = ':is([role="menu"], [role="listbox"], [role="tablist"], [role="dialog"] nav)';
+    const readingRow = ':is([data-changed-files] .HOHHba_list .HOHHba_row:enabled, [data-conversation-scroll] .xMeOpW_body > :is(._markdown_13jw0_5,[class$="_markdown"],[class*="_markdown "]):not([data-markdown-variant="compact"]) [class*="tableScroll"] tbody > tr)';
     const glideRow = ':is([role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="tab"], [role="dialog"] nav button)';
     const guide = '.p2k40q_guide[data-sidebar-right-guide]';
     const guideRow = ':is(.p2k40q_entry, .-\\34 GESq_entry)';
     const workspaceCell = '.p2k40q_entryCell:has([data-sidebar-right-guide-entry="files"], [data-sidebar-right-guide-entry="forge-panel"])';
     const devCell = '.p2k40q_entryCell:has([data-sidebar-right-guide-entry="terminal"], [data-sidebar-right-guide-entry="browser"])';
     const otherCell = `.p2k40q_entryCell:not(${workspaceCell}, ${devCell})`;
-    const utilities = '.an3WzG_headerUtilities :is(.an3WzG_headerMenuButton, .dsh-task-trigger)';
+    const utilities = '.an3WzG_headerUtilities :is(.an3WzG_headerMenuButton, button[data-context-menu-trigger], .dsh-task-trigger)';
     const css = `
 /* Typography: keep the crisp Segoe UI for Latin, swap the heavy Microsoft YaHei for
    the locally installed Noto Sans SC, and lift the body/code size a notch. The host
@@ -117,7 +119,7 @@ table, th, td { font-variant-numeric: tabular-nums; }
 /* Inline code: the grey pill around every identifier turns a Chinese sentence into a
    row of stickers, and in tables those pills fight the cell borders. Keep the mono face
    and a quiet tint, drop the box. */
-:not(pre) > code {
+:not(pre) > code:not(.xMeOpW_body code) {
   background: none !important;
   border: 0 !important;
   border-radius: 0 !important;
@@ -128,14 +130,24 @@ table, th, td { font-variant-numeric: tabular-nums; }
    (--dsw-menu-surface-fill) is only ~64-70% opaque and the panel adds a backdrop blur,
    so transcript text behind it shows through. The candidate list and the slash-command
    pickers (/permission, /model — PopupSelectView, mounted inside this overlay) both sit
-   inside [data-composer-overlay], so force an opaque fill there. The model menu is
-   portalled to <body>, so its stable class is repeated as a fallback. */
+   inside [data-composer-overlay], so force an opaque fill there. */
 [data-composer-overlay],
-.j99sVW_card,
-._9r0rkG_menu {
+.j99sVW_card {
   --dsw-menu-surface-fill: rgb(from var(--dsw-alias-bg-overlay) r g b / 1);
   --dsw-specific-menu: var(--dsw-menu-surface-fill);
   --dsw-menu-backdrop-filter: none;
+}
+/* All model panes share a portal. Set the material token on the portal itself. */
+:root :is([data-model-menu], ._9r0rkG_menu) {
+  --dsw-menu-surface-fill: var(--dsw-alias-bg-layer-2);
+  --dsw-specific-menu: var(--dsw-menu-surface-fill);
+  --dsw-menu-backdrop-filter: none;
+  background-color: var(--dsw-menu-surface-fill);
+  color: var(--dsw-alias-label-primary);
+  border-radius: 12px;
+}
+:root [data-model-menu] :is(._9r0rkG_cellValue, ._64OBAq_state):not([data-error]):not(:disabled *) {
+  color: var(--dsw-alias-label-secondary);
 }
 [data-composer-overlay] [data-trigger-menu] {
   background: var(--dsw-specific-menu) !important;
@@ -145,7 +157,7 @@ table, th, td { font-variant-numeric: tabular-nums; }
 }
 /* Both primitives can portal to body. Resolve the colors on the actual surface
    so an open tooltip follows theme switches without touching menu or toast colors. */
-:root :is(._bubble_gm1ra_1[role="tooltip"], ._card_l6gf9_9),
+:root :is([role="tooltip"]:is(._bubble_gm1ra_1, [data-side]), ._card_l6gf9_9, .KGxpjW_card),
 .GRgSLq_modes ._86kJGG_triggerLabel,
 ${guide} :is(.p2k40q_entryDescription, .-\\34 GESq_description) {
   --dsw-alias-tooltip-bg: var(--dsw-alias-bg-layer-2);
@@ -159,9 +171,9 @@ ${guide} :is(.p2k40q_entryDescription, .-\\34 GESq_description) {
   color: var(--dsw-alias-label-primary);
   box-shadow: var(--dsw-elevation-panel);
 }
-:root ._card_l6gf9_9 { box-shadow: var(--dsw-elevation-prominent, var(--dsw-elevation-panel)); }
-:root ._card_l6gf9_9 .wnFoaW_hoverTitle { font-weight: 500; }
-:root :is(._bubble_gm1ra_1[role="tooltip"], ._card_l6gf9_9) :not(pre) > code { color: inherit !important; }
+:root :is(._card_l6gf9_9, .KGxpjW_card) { box-shadow: var(--dsw-elevation-prominent, var(--dsw-elevation-panel)); }
+:root :is(._card_l6gf9_9, .KGxpjW_card) .wnFoaW_hoverTitle { font-weight: 500; }
+:root :is([role="tooltip"]:is(._bubble_gm1ra_1, [data-side]), ._card_l6gf9_9, .KGxpjW_card) :not(pre) > code { color: inherit !important; }
 /* Composer action: neutral feedback on hover, a separate keyboard focus indicator. */
 [data-composer-card] .GRgSLq_primary {
   background: transparent;
@@ -452,14 +464,11 @@ ${utilities} :is(svg, .task-trigger-mark) { width: 18px; height: 18px; transitio
 .an3WzG_scrollBody:focus-within::-webkit-scrollbar-thumb { background: var(--dsw-alias-scrollbar-bg-l2); }
 .an3WzG_scrollBody::-webkit-scrollbar-thumb:hover { background: var(--dsw-alias-scrollbar-hover-l2); }
 
-/* Transcript width: default to the widest the host allows (area width minus CONTENT_EDGE_BUDGET
-  176px, floored at CONTENT_MIN 640px) so collapsing both sidebars widens the conversation instead
-  of leaving blank margins - but stay draggable. The host publishes the dragged preference as
-  --dsh-chat-user-width (persisted in localStorage); feeding it back through this variable keeps
-  the host's own resize handles working, so the column starts at the wide default and can be
-  freely dragged afterwards. Note !important only guards --dsh-chat-content-width against the
-  host's own .body rule; it does not block inheriting --dsh-chat-user-width from .root. */
-.an3WzG_body { --dsh-chat-content-width: var(--dsh-chat-user-width, max(640px, calc(var(--dsh-conversation-column-width, 0px) - 176px))) !important; }
+/* Keep the host gutter and resize handles aligned. Only cap the automatic width. */
+.an3WzG_body:not(.an3WzG_embeddedBody) {
+  --dsh-chat-content-width-resolved: var(--dsh-chat-user-width, clamp(640px, calc(var(--dsh-conversation-column-width, 996px) - 176px), 820px)) !important;
+  --dsh-chat-content-width: var(--dsh-chat-content-width-resolved) !important;
+}
 
 /* The empty new-session page must not scroll at all: a page with nothing below it should not
   drift under the wheel. Only the hero phase is pinned; a session with real content keeps its
@@ -496,7 +505,7 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 ._9r0rkG_triggerLabel { display: none; }
 ._9r0rkG_trigger { max-width: none; gap: 2px; padding: 0 4px; }
 /* User bubble: 20px radius with 16px side padding reads heavier than the reply text it answers. */
-[data-message-bubble]._bubble_1sgyj_1 { border-radius: var(--dsw-radius-lg); padding: 8px 12px; }
+[data-conversation-scroll] [data-message-bubble] { border-radius: var(--dsw-radius-lg); padding: 8px 12px; }
 @media (hover: hover) and (pointer: fine) {
   [data-actions-reveal] ._1KfHza_actions {
     opacity: 0 !important;
@@ -505,6 +514,7 @@ html, body { overflow: hidden; overscroll-behavior: none; }
   }
   [data-actions-reveal]:hover ._1KfHza_actions,
   [data-actions-reveal]:focus-within ._1KfHza_actions,
+  [data-actions-reveal] ._1KfHza_actions:has([aria-expanded=true]),
   [data-chat-flow-kind]:hover ._1KfHza_actions,
   [data-chat-flow-kind]:focus-within ._1KfHza_actions,
   *:hover + [data-turn-tail] ._1KfHza_actions {
@@ -613,6 +623,9 @@ html, body { overflow: hidden; overscroll-behavior: none; }
   --meter-tint: var(--dsw-alias-chart-messages); }
 /* Host row measurement already collapses the model label when controls need room. */
 .GRgSLq_root:has(.minimalui-stats) .GRgSLq_tools { gap: 8px; }
+@container (width <= 560px) {
+  .GRgSLq_root:has(.minimalui-stats) .GRgSLq_tools { gap: 4px; }
+}
 .GRgSLq_root:has(.minimalui-stats) .GRgSLq_modes { min-width: 0; }
 /* Give the three stats up before the row starts competing for width: the host already calls
    a row narrower than 560px compact (its own gap step) and drops the model label there, so
@@ -634,6 +647,8 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 .GRgSLq_root [data-composer-placeholder] { opacity: 0; transition: opacity 140ms ease; }
 .GRgSLq_root .GRgSLq_input p:last-child::after { opacity: 0; transition: opacity 140ms ease; }
 .GRgSLq_card:hover [data-composer-placeholder],
+.GRgSLq_card[data-minimalui-engaged] [data-composer-placeholder],
+.GRgSLq_card[data-minimalui-engaged] .GRgSLq_input p:last-child::after,
 .GRgSLq_card:hover .GRgSLq_input p:last-child::after { opacity: .7; }
 /* The host autofocuses the composer, so an empty box shows a blinking caret before the
    pointer ever arrives. installCaretQuiet marks each editor with data-minimalui-typed as
@@ -741,15 +756,41 @@ ${knownPermissionIcon}::after {
 .minimalui-todo-dot[data-status="completed"] { background: var(--dsw-alias-state-success-primary); }
 .minimalui-todo-dot[data-status="in_progress"] { background: var(--dsw-alias-state-business-primary); }
 /* Edited-files card: header only by default, its own chevron reveals the rows. */
-[data-changed-files] { position: relative; }
-[data-changed-files] > .HOHHba_toggle { display: none; }
+[data-changed-files] { position: relative; border: 0; background: transparent; border-radius: 0; margin-top: 0; }
+[data-changed-files][data-minimal-ui-fold] { display: flex; flex-flow: row wrap; align-items: center; }
+[data-changed-files][data-minimal-ui-fold] > .HOHHba_list { flex: 0 0 100%; min-width: 0; box-sizing: border-box; }
+[data-changed-files] .HOHHba_tile, [data-changed-files] .HOHHba_previewHint { display: none; }
+[data-changed-files] .HOHHba_header { background: transparent; min-height: 28px; height: auto; padding: 3px 0; border-radius: 4px; width: fit-content; max-width: 100%; color: var(--dsw-alias-label-secondary); }
+[data-changed-files][data-minimal-ui-fold] .HOHHba_header { max-width: calc(100% - 28px); }
+[data-changed-files] .HOHHba_titles { flex-flow: row wrap; gap: 0 10px; align-items: center; justify-content: flex-start; }
+[data-changed-files] .HOHHba_title { font-family: inherit; font-size: 13px; font-weight: 400; line-height: 22px; }
+[data-changed-files]:has(> :is(.HOHHba_header,.minimalui-changes-toggle):is(:hover,:focus-visible)) > :is(.HOHHba_header,.minimalui-changes-toggle) { background: transparent; color: var(--dsw-alias-label-primary); }
+[data-changed-files] .HOHHba_header:is(:hover,:focus-visible) .HOHHba_previewHint { display: none; }
+[data-changed-files] .HOHHba_stat { font-size: 12px; }
+[data-changed-files] .HOHHba_header:is(:hover,:focus-visible) .HOHHba_statCounts { display: inline-flex; }
+[data-changed-files] .HOHHba_row { padding: 5px 8px 5px 18px; border-radius: 6px; font-size: 12px; }
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  ${readingRow} { position:relative; isolation:isolate; }
+  ${readingRow}:hover { background-color:transparent; }
+  /* A generated child of tr can create a phantom column. Anchor the paint inside the first cell. */
+  ${readingRow}:not(tr)::before, tr${readingRow} > td:first-child::before {
+    content:''; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    border-radius:6px; background:var(--dsw-alias-interactive-bg-hover);
+    opacity:0; transition:opacity 120ms ease;
+  }
+  ${readingRow}:not(tr):hover::before, tr${readingRow}:hover > td:first-child::before { opacity:1; }
+}
+[data-changed-files] .HOHHba_path { color: var(--dsw-alias-label-secondary); font-size: 13px; }
+[data-changed-files] .HOHHba_added { color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 78%, var(--dsw-alias-label-primary)); }
+[data-changed-files] .HOHHba_deleted { color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 78%, var(--dsw-alias-label-primary)); }
+[data-changed-files][data-minimal-ui-fold] > .HOHHba_toggle,
 [data-changed-files][data-minimal-ui-fold="closed"] > .HOHHba_list { display: none; }
-.minimalui-changes-toggle { position: absolute; top: 18px; right: 6px; width: 24px; height: 24px;
+.minimalui-changes-toggle { flex: 0 0 28px; width: 28px; height: 28px;
   display: grid; place-items: center; padding: 0; border: 0; border-radius: var(--dsw-radius-sm);
   background: transparent; color: var(--dsw-alias-label-tertiary); cursor: pointer; opacity: .7; }
 .minimalui-changes-toggle:hover,
 .minimalui-changes-toggle:focus-visible { opacity: 1; background: var(--changes-hover, var(--dsw-alias-interactive-bg-hover)); }
-.minimalui-changes-toggle:focus-visible { outline: 1.5px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.minimalui-changes-toggle:focus-visible { outline: 1.5px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary)); outline-offset: -2px; }
 .minimalui-changes-toggle svg { width: 14px; height: 14px; transition: transform 150ms ease; }
 [data-changed-files][data-minimal-ui-fold="open"] .minimalui-changes-toggle svg { transform: rotate(180deg); }
 /* Turn rail: parked just off the right edge until the pointer comes looking for it. */
@@ -930,6 +971,17 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
   --mui-dur-panel: 220ms;
   --mui-dur-collapse: 200ms;
 }
+:root :is([data-menu-material="translucent"], [data-menu-backing], .minimalui-popup[role="dialog"]) { border-radius:12px; }
+:root :is([data-menu-material="translucent"], .minimalui-popup[role="dialog"]) { box-shadow:var(--dsw-elevation-prominent,var(--dsw-elevation-panel)); }
+:root [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]) { border-radius:8px; }
+:root :is(._1KfHza_actions,.BfLV8a_actions) { gap:4px; }
+:root :is(._1KfHza_actions,.BfLV8a_actions) button { border-radius:8px; }
+:root :is(._1KfHza_actions,.BfLV8a_actions) button:is(:enabled:hover,:focus-visible,[aria-expanded=true]) {
+  color:var(--dsw-alias-label-primary); background:var(--dsw-alias-interactive-bg-hover);
+}
+@media (prefers-reduced-motion:no-preference) {
+  :root :is(._1KfHza_actions,.BfLV8a_actions) button { transition:color 120ms ease, background-color 120ms ease; }
+}
 @media (prefers-reduced-motion: reduce) {
   :root { --mui-dur-panel: 0ms; }
   ${wideNav} .GAkraW_root:not(.GAkraW_rail) :is(.GAkraW_headerActions, .GAkraW_search, .wnFoaW_arrow) { transition: none; }
@@ -1021,7 +1073,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
     transition: opacity 120ms ease;
   }
   :root :is([data-chat-flow-kind="user"], [data-chat-flow-kind="steering"], [data-chat-flow-kind="question-reply"])
-    :is(.LOmM4q_userRow, .BfLV8a_row):is(:hover, :focus-within) > :is(._1KfHza_actions, .BfLV8a_actions) {
+    :is(.LOmM4q_userRow, .BfLV8a_row):is(:hover, :focus-within, :has(> :is(._1KfHza_actions,.BfLV8a_actions) [aria-expanded=true])) > :is(._1KfHza_actions, .BfLV8a_actions) {
     opacity: 1 !important;
     pointer-events: auto !important;
   }
@@ -1329,6 +1381,15 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       latest.current = { offer, inputActions, t };
       const anchor = React.useRef(null);
       const resync = React.useRef(null);
+      // Read the current session's native results without putting command lines in markup.
+      React.useLayoutEffect(() => {
+        const scope = anchor.current?.closest('[data-conversation-session]');
+        if (!scope || !chat?.nodes?.get) return;
+        const snapshots = installReadProcess.snapshots ??= new WeakMap();
+        snapshots.set(scope, chat.nodes);
+        installReadProcess.refresh?.(scope);
+        return () => { if (snapshots.get(scope) === chat.nodes) snapshots.delete(scope); };
+      }, [chat?.nodes]);
       React.useEffect(() => {
         let pending = 0;
         let mounted = null;
@@ -1451,8 +1512,14 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           pending = 0;
           for (const card of document.querySelectorAll('[data-changed-files]')) {
             // A single-file card has no rows to fold.
-            if (!card.querySelector(':scope > .HOHHba_list')) continue;
-            if (!card.querySelector(':scope > .minimalui-changes-toggle')) card.append(build(card));
+            const list = card.querySelector(':scope > .HOHHba_list');
+            const control = card.querySelector(':scope > .minimalui-changes-toggle');
+            if (!list) {
+              control?.remove();
+              delete card.dataset.minimalUiFold;
+              continue;
+            }
+            if (!control) list.before(build(card));
             apply(card, card.dataset.minimalUiFold === 'open');
           }
         }
@@ -1470,7 +1537,10 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           observer.disconnect();
           if (pending) cancelAnimationFrame(pending);
           resync.current = null;
-          for (const button of document.querySelectorAll('.minimalui-changes-toggle')) button.remove();
+          for (const button of document.querySelectorAll('.minimalui-changes-toggle')) {
+            button.parentElement?.removeAttribute('data-minimal-ui-fold');
+            button.remove();
+          }
         };
       }, []);
       React.useEffect(() => { resync.current?.(); }, [t]);
@@ -1644,7 +1714,9 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       if (hostIconAttempts >= 3) return null;
       hostIconAttempts += 1;
       try {
-        const mod = require('@deepseek-ai/dsh-client-ui-primitives');
+        let mod;
+        try { mod = require('@deepseek-ai/dsh-client-ui-primitives/client'); } catch { /* pre-0.3 */ }
+        mod ??= require('@deepseek-ai/dsh-client-ui-primitives');
         if (mod) hostIcons = mod;
       } catch (error) {
         // keep false so the next call tries again
@@ -2394,7 +2466,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
     }
     // Animate only the hover paint. No row is moved, cloned or taken out of tab order.
     function installSidebarMotion(doc) {
-      const reduce = doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)');
+      const reduce = (doc.defaultView ?? globalThis).matchMedia('(prefers-reduced-motion: reduce)');
       const active = new Set();
       const play = (node, frames, duration, options = {}) => {
         if (reduce.matches || !node.animate) return;
@@ -2422,8 +2494,9 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         if (event.pointerType === 'touch') return;
         placeHint(event);
         if (reduce.matches || event.buttons) return;
-        const row = event.target.closest?.(`${guideRow}, ${navRow}, ${glideRow}`);
-        const list = row?.closest(`${guide}, ${wideNav} .wtg9ga_scrollArea, ${glideList}`);
+        const row = event.target.closest?.(`${guideRow}, ${navRow}, ${glideRow}, ${readingRow}`);
+        const table = row?.localName === 'tr';
+        const list = table ? row.parentElement : row?.closest(`${guide}, ${wideNav} .wtg9ga_scrollArea, ${glideList}, [data-changed-files] .HOHHba_list`);
         if (!list || row.contains(event.relatedTarget)) return;
         const previous = last.get(list);
         if (previous?.row === row) return;
@@ -2437,10 +2510,16 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         if (!previous.row.contains(event.relatedTarget) && event.timeStamp - previous.time > 350) return;
         const from = previous.row.getBoundingClientRect(), to = row.getBoundingClientRect();
         const distance = from.top - to.top;
-        if (Math.abs(distance) > 96 || !distance) return;
+        if (table && !row.cells.length) return;
+        if (!distance || Math.abs(distance) > (table ? Math.max(96,from.height,to.height) : 96)) return;
         const delta = distance + (running ? previous.delta * (1 - progress) : 0);
         next.delta = delta;
-        next.animation = play(row, [{ translate: `0 ${delta}px`, opacity: .55 }, { translate: '0 0', opacity: 1 }], 160, { pseudoElement: '::before' });
+        const start = { translate: `0 ${delta}px`, opacity: .55 };
+        if (table && to.height) {
+          start.scale = `1 ${from.height/to.height}`;
+          start.translate = `0 ${delta+(from.height-to.height)/2}px`;
+        }
+        next.animation = play(table ? row.cells[0] : row, [start, { translate: '0 0', ...(table ? {scale:'1 1'} : {}), opacity: 1 }], 160, { pseudoElement: '::before' });
       };
       // React removes collapsed sessions immediately. Animate the group's occupied space
       // only for a deliberate toggle, never when history streams in or a drag reorders it.
@@ -2655,6 +2734,859 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         'data-dsh-minimal-ui': pluginVersion,
       }, css);
     }
+    // Paint only the new range. Never split editor nodes, clone drafts or move the caret.
+    function installTypingMotion(doc) {
+  const win = doc.defaultView, registry = win?.CSS?.highlights;
+      if (!registry || !win.Highlight) return;
+      const reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
+      const style = doc.createElement('style');
+      const steps = 9;
+      style.textContent = Array.from({length:steps}, (_,i) => {
+        const rest = (1-i/steps)**2;
+        const ink = `color-mix(in srgb,var(--dsw-alias-label-primary,CanvasText) ${100-58*rest}%,transparent)`;
+        return `[data-composer-input]::highlight(mui-type-${i}) {color:transparent;text-shadow:0 ${2*rest}px 0 ${ink}}\n` +
+          `[data-composer-input]::highlight(mui-paste-${i}) {color:${ink}}`;
+      }).join('\n');
+  doc.head.appendChild(style);
+      const live = new Set();
+      let frame=0, composing=null, pasteStart=null, pendingPaste=0, revision=0;
+      const resetPaste = () => {
+        win.cancelAnimationFrame(pendingPaste); pendingPaste=0; pasteStart=null;
+      };
+      const drop = entry => {
+        const group=registry.get(entry.key);
+        group?.delete(entry.range);
+        if (group?.size===0) registry.delete(entry.key);
+        live.delete(entry);
+      };
+      const clear = () => {
+        revision++;
+        win.cancelAnimationFrame(frame); frame=0; resetPaste();
+        for (const entry of live) drop(entry);
+      };
+      const paint = now => {
+        frame=0;
+        for (const entry of live) {
+          const step=Math.floor(Math.max(0,now-entry.start)*steps/130);
+          if (step>=steps || entry.range.collapsed || !entry.editor.isConnected) { drop(entry); continue; }
+          const key=entry.prefix+step;
+          if (entry.key===key) continue;
+          const old=registry.get(entry.key);
+          old?.delete(entry.range);
+          if (old?.size===0) registry.delete(entry.key);
+          entry.key=key;
+          if (!registry.has(key)) registry.set(key,new win.Highlight());
+          registry.get(key).add(entry.range);
+        }
+        if (live.size) frame=win.requestAnimationFrame(paint);
+      };
+      const caret = editor => {
+        const selection=win.getSelection();
+        if (!selection?.isCollapsed || !selection.rangeCount || !editor.contains(selection.anchorNode)) return;
+        return selection.getRangeAt(0).cloneRange();
+      };
+      const show = (editor,text,paste=false) => {
+        if (reduce.matches || composing || doc.activeElement!==editor) return;
+        const range=caret(editor);
+        if (!range) return;
+        const node=range.endContainer, end=range.endOffset;
+        if (paste && pasteStart?.editor===editor) {
+          // The host can rebuild paragraphs during paste. Locate the start by
+          // text offset, without reading the clipboard or retaining its contents.
+          const walker=doc.createTreeWalker(editor,win.NodeFilter.SHOW_TEXT);
+          let offset=pasteStart.offset, first=walker.nextNode();
+          while (first && offset>=first.length) { offset-=first.length; first=walker.nextNode(); }
+          if (!first) return;
+          range.setStart(first,offset);
+        } else {
+          if (!text || node.nodeType!==3 || end<text.length || node.data.slice(end-text.length,end)!==text) return;
+          range.setStart(node,end-text.length);
+        }
+        if (range.collapsed) return;
+        live.add({editor,range,prefix:paste?'mui-paste-':'mui-type-',start:win.performance.now()});
+        if (frame) win.cancelAnimationFrame(frame);
+        paint(win.performance.now());
+      };
+      const intercepted = new WeakMap();
+      const afterInput = event => {
+        if (event.defaultPrevented) intercepted.get(event)?.();
+      };
+      const handle = event => {
+        const editor=event.target.closest?.('[data-composer-input][contenteditable=true]');
+        if (!editor) return;
+        if (event.type==='focusout') { composing=null; clear(); return; }
+        if (event.type==='compositionstart') { composing=editor; clear(); return; }
+        if (event.type==='compositionend') {
+          composing=null;
+          // Wait for the editor to remove its temporary composition sentinel.
+          const ticket=++revision;
+          win.queueMicrotask(()=>{ if (ticket===revision) show(editor,event.data); });
+          return;
+        }
+        if (event.isComposing || composing || reduce.matches) return;
+        const paste=event.inputType==='insertFromPaste';
+        if (event.type==='paste' || (event.type==='beforeinput' && paste)) {
+          resetPaste();
+          const selection=win.getSelection();
+          if (!selection?.rangeCount) return;
+          const prefix=selection.getRangeAt(0).cloneRange();
+          if (!editor.contains(prefix.startContainer)) return;
+          prefix.collapse(true); prefix.setStart(editor,0);
+          pasteStart={editor,offset:prefix.toString().length};
+          pendingPaste=win.requestAnimationFrame(()=>{
+            if (event.defaultPrevented) show(editor,null,true);
+            resetPaste();
+          });
+          return;
+        }
+        if (event.type==='beforeinput') {
+          resetPaste();
+          // Lexical handles the first character in an empty paragraph itself.
+          if (event.inputType==='insertText' && event.data) {
+            const ticket=++revision, before=caret(editor);
+            const node=before?.startContainer, offset=before?.startOffset;
+            intercepted.set(event,()=>win.queueMicrotask(()=>{
+              if (ticket!==revision || !event.defaultPrevented) return;
+              const after=caret(editor);
+              if (after && (node!==after.startContainer || offset!==after.startOffset)) show(editor,event.data);
+            }));
+          }
+          return;
+        }
+        revision++;
+        if (paste || event.inputType==='insertText') show(editor,event.data,paste);
+        else clear();
+        resetPaste();
+      };
+      const events=['focusout','compositionstart','compositionend','paste','beforeinput','input'];
+      events.forEach(type=>doc.addEventListener(type,handle,type!=='compositionend'));
+      doc.addEventListener('beforeinput',afterInput);
+      reduce.addEventListener('change',clear);
+      return () => {
+        events.forEach(type=>doc.removeEventListener(type,handle,type!=='compositionend'));
+        doc.removeEventListener('beforeinput',afterInput);
+        reduce.removeEventListener('change',clear); clear(); style.remove();
+      };
+    }
+    function installReadBody(doc) {
+          const win = doc.defaultView ?? globalThis;
+          // Match both generations of MarkdownText, including streaming blocks without a selection source.
+          const md = '.xMeOpW_body > :is(._markdown_13jw0_5, [class$="_markdown"], [class*="_markdown "]):not([data-markdown-variant="compact"])';
+          const prose = `[data-conversation-scroll] ${md}`;
+          const style = doc.createElement('style');
+          style.dataset.muiReading = '';
+          style.textContent = `
+    ${prose} { --dsl-markdown-paragraph-gap:16px; font-size:calc(var(--dsh-content-font-size,15px) + 1px); line-height:1.75; min-width:0; text-wrap:pretty; }
+    ${prose} :is(h1,h2,h3,h4,h5,h6) { line-height:1.45; font-weight:600; margin:28px 0 10px; scroll-margin-block-start:38px; text-wrap:balance; }
+    ${prose} h1 { font-size:1.375em; }
+    ${prose} h2 { font-size:1.1875em; }
+    ${prose} :is(h3,h4,h5,h6) { font-size:1em; margin-top:20px; }
+    ${prose} :is(h1,h2,h3,h4,h5,h6) + :is(p,ul,ol) { margin-top:0; }
+    ${prose} > :first-child { margin-top:0; }
+    ${prose} > :last-child { margin-bottom:0; }
+    ${prose} :is(strong,b) { font-weight:600; }
+    ${prose} :is(p,ol,ul) { margin-block:16px; }
+    ${prose} li + li { margin-top:6px; }
+    ${prose} :is(ul,ol) { padding-inline-start:1.42em; }
+    ${prose} li > :is(ul,ol,p) { margin-block:5px; }
+    ${prose} li::marker { color:var(--dsw-alias-label-tertiary); font-size:.9em; }
+    ${prose} ul > li::marker { font-size:.78em; }
+    ${prose} hr { height:1px; margin:24px 0; background:var(--dsw-alias-border-l1); }
+    ${prose} blockquote { border-inline-start:2px solid var(--dsw-alias-border-l4); margin:14px 0; padding-inline-start:14px; color:var(--dsw-alias-label-secondary); background:transparent; }
+    ${prose} a { color:var(--dsw-alias-link); text-decoration:none; }
+    ${prose} a:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:3px; }
+    ${prose} [class*="tableScroll"] { margin-block:16px; max-width:100%; width:100%; margin-inline:0; padding-inline:0; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:thin; }
+    ${prose} [class*="tableScroll"] table { border:0; border-collapse:collapse; min-width:100%; }
+    ${prose} [class*="tableScroll"] :is(th,td) { border:0; border-bottom:1px solid var(--dsw-alias-border-l2); padding:11px 14px; font-size:15px; line-height:1.6; font-variant-numeric:tabular-nums; vertical-align:top; }
+    ${prose} [class*="tableScroll"] :is(th,td):first-child { padding-inline-start:0; }
+    ${prose} [class*="tableScroll"] :is(th,td):last-child { padding-inline-end:0; }
+    ${prose} [class*="tableScroll"] th { background:color-mix(in srgb,var(--dsw-alias-label-primary) 1.5%,transparent); font-weight:600; }
+    ${prose} tbody tr:hover { background:var(--dsw-alias-interactive-bg-hover); }
+    ${prose} code:not(pre code,.md-code-block code) { font-size:.89em; background:color-mix(in srgb,var(--dsw-alias-label-primary) 7%,transparent); border:0; border-radius:5px; padding:.12em .35em; overflow-wrap:anywhere; box-decoration-break:clone; }
+    ${prose} .md-code-block { --dsl-code-block-background:transparent; text-wrap:wrap; border:0; box-shadow:none; border-radius:12px; margin-block:18px; background:var(--dsw-alias-bg-layer-1); background:color-mix(in srgb,var(--dsw-alias-label-primary) 5%,var(--dsw-alias-bg-base)); }
+    ${prose} .md-code-block pre { font-size:14px; line-height:1.65; tab-size:4; }
+    ${prose} .md-code-block > [data-code-block-content] { display:block; min-width:0; }
+    ${prose} .md-code-block > :has(> [data-code-block-banner]), ${prose} [data-code-block-banner], ${prose} [data-code-block-content] { background:inherit; border:0; box-shadow:none; }
+    ${prose} [data-code-block-banner] { min-height:36px; padding-inline:14px; }
+    ${prose} [data-code-block-banner] > :first-child { color:var(--dsw-alias-label-secondary); font-size:12px; font-weight:500; }
+    ${prose} [data-code-block-content][data-mui-code-fold] { max-height: min(360px, 50vh); overflow-y:clip; mask-image:linear-gradient(black calc(100% - 32px), transparent); }
+    ${prose} [data-code-block-content][data-mui-code-fold] pre { max-height:none; }
+    [data-conversation-scroll] :is([data-chat-flow-kind="user"],[data-chat-flow-kind="steering"]) [data-message-bubble] { border-radius:16px; padding:9px 14px; line-height:1.6; overflow-wrap:anywhere; }
+    [data-mui-read] { color:var(--dsw-alias-label-secondary); font:500 12px/18px var(--dsh-font-family-text,system-ui); user-select:none; }
+    [data-mui-read] button,button[data-mui-read] { box-sizing:border-box; padding:4px 8px; margin:0; border:0; border-radius:6px; font:inherit; color:inherit; cursor:pointer; background:transparent; }
+    [data-mui-read] button:hover,button[data-mui-read]:hover { color:var(--dsw-alias-label-primary); background:var(--dsw-alias-interactive-bg-hover); }
+    [data-mui-read] button:focus-visible,button[data-mui-read]:focus-visible,[data-mui-read] summary:focus-visible { outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary)); outline-offset:-2px; }
+    button[data-mui-read]::after { content:attr(aria-label); font:500 12px/18px var(--dsh-font-family-text,system-ui); }
+    button[data-mui-read="copy"] { display:block; position:sticky; inset-inline-start:0; margin-inline-start:auto; margin-bottom:2px; white-space:nowrap; }
+    button[data-mui-read="fold"] { display:block; margin:0 auto; min-height:32px; }
+    [data-mui-read="toc"] { margin:0 0 -6px; align-self:flex-start; max-width:100%; }
+    [data-mui-read="toc"] summary { width:fit-content; cursor:pointer; padding:3px 2px; }
+    [data-mui-read="toc"] > div { margin-top:6px; padding-left:8px; border-inline-start:1px solid var(--dsw-alias-border-l3); max-height: min(300px,40vh); overflow:auto; }
+    [data-mui-read="toc"] button { display:block; width:100%; text-align:start; padding-inline-start:var(--mui-indent); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    @media (hover:hover) and (pointer:fine) {
+      ${prose} [class*="tableScroll"]:not(:hover,:focus-within) button[data-mui-read="copy"]:not([data-feedback]),
+      ${prose} .md-code-block:not(:hover,:focus-within) [data-code-block-banner] button:not([aria-pressed]) { opacity:0; }
+    }
+    @media print { [data-mui-read] { display:none !important; } ${prose} [data-code-block-content][data-mui-code-fold] { max-height:none; mask:none; } }
+    `;
+  doc.head.appendChild(style);
+          const zh = () => /^zh/i.test(doc.documentElement.lang || win.navigator.language);
+          const text = (cn, en) => zh() ? cn : en;
+          const records = new Map();
+          const dirty = new Set();
+          let frame = 0;
+          function control(tag, kind) {
+            const el = doc.createElement(tag);
+            el.dataset.muiRead = kind;
+            el.setAttribute('data-text-interaction-exclude','');
+            if (tag === 'button') el.type = 'button';
+            return el;
+          }
+          function remove(key) {
+            const record = records.get(key);
+            if (!record) return;
+            records.delete(key);
+            win.clearTimeout(record.timer);
+            record.el.remove();
+            key.removeAttribute('data-mui-code-fold');
+          }
+          function addCopy(wrap, root) {
+            const table = wrap.querySelector(':scope > table');
+            if (!table || records.has(wrap)) return;
+            const el = control('button','copy');
+            const reset = () => { el.removeAttribute('data-feedback'); el.setAttribute('aria-label',text('复制表格','Copy table')); };
+            const record = {el,root};
+            records.set(wrap,record);
+            reset();
+            el.addEventListener('click',async () => {
+              const current = wrap.querySelector(':scope > table');
+              if (!current) return;
+              const value = Array.from(current.rows,row => Array.from(row.cells,cell => cell.innerText.replace(/[\t\r\n]+/g,' ').trim()).join('\t')).join('\n');
+              let ok = false;
+              try { await win.navigator.clipboard.writeText(value); ok = true; } catch {}
+              if (!el.isConnected) return;
+              el.dataset.feedback = '';
+              el.setAttribute('aria-label',ok ? text('已复制','Copied') : text('复制失败，请手动复制','Copy failed, select cells manually'));
+              win.clearTimeout(record.timer);
+              record.timer = win.setTimeout(reset,1700);
+            });
+            wrap.insertBefore(el,table);
+          }
+          function addFold(content, root) {
+            const pre = content.querySelector('pre');
+            const count = pre ? pre.textContent.replace(/\n$/, '').split('\n').length : 0;
+            if (count <= 20) { remove(content); return; }
+            let record = records.get(content);
+            if (!record) {
+              const el = control('button','fold');
+              record = {el,root,open:false};
+              records.set(content,record);
+              content.after(el);
+              el.onclick = () => {
+                record.open = !record.open;
+                addFold(content,root);
+                if (!record.open && el.getBoundingClientRect().top < root.closest('[data-conversation-scroll]').getBoundingClientRect().top) el.scrollIntoView({block:'nearest'});
+              };
+            }
+            content.toggleAttribute('data-mui-code-fold',!record.open);
+            record.el.setAttribute('aria-expanded',String(record.open));
+            record.el.setAttribute('aria-label',record.open ? text('收起代码','Collapse code') : text(`展开全部 ${count} 行`,`Show all ${count} lines`));
+          }
+          function addToc(root) {
+            const headings = [...root.querySelectorAll(':scope > :is(h1,h2,h3)')].filter(h => h.textContent.trim());
+            if (headings.length < 4 || root.textContent.length < 600) { remove(root); return; }
+            const prior = records.get(root);
+            if (prior && prior.headings.length === headings.length && headings.every((h,i) => h === prior.headings[i] && prior.labels[i] === h.textContent)) return;
+            const el = control('details','toc');
+            el.open = prior?.el.open ?? false;
+            remove(root);
+            const summary = doc.createElement('summary');
+            summary.textContent = text(`本条目录 · ${headings.length} 节`,`Contents · ${headings.length} sections`);
+            const list = doc.createElement('div');
+            const level = Math.min(...headings.map(h => +h.tagName[1]));
+            headings.forEach(heading => {
+              const button = doc.createElement('button');
+              button.type = 'button';
+              button.style.setProperty('--mui-indent',`${8+(+heading.tagName[1]-level)*12}px`);
+              button.textContent = heading.textContent;
+              button.onclick = () => {
+                el.open = false;
+                summary.focus({preventScroll:true});
+                heading.scrollIntoView({block:'start',behavior:win.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+              };
+              list.append(button);
+            });
+            el.append(summary,list);
+            records.set(root,{el,root,headings,labels:headings.map(h=>h.textContent)});
+            root.before(el);
+          }
+          function flush() {
+            frame = 0;
+            for (const [key,{el,root}] of records) if (!el.isConnected || !key.isConnected || !root.matches(prose) || root.closest('[data-streaming]')) remove(key);
+            for (const root of dirty) {
+              if (!root.isConnected || !root.matches(prose) || root.closest('[data-streaming]')) continue;
+              addToc(root);
+              root.querySelectorAll('[class*="tableScroll"]').forEach(w => addCopy(w,root));
+              root.querySelectorAll('.md-code-block > [data-code-block-content]').forEach(c => addFold(c,root));
+            }
+            dirty.clear();
+          }
+          const collect = node => {
+            if (node.matches(md)) dirty.add(node);
+            node.querySelectorAll(md).forEach(root => dirty.add(root));
+          };
+          const observer = new win.MutationObserver(changes => {
+            let removed = false;
+            for (const change of changes) {
+              const target = change.target.nodeType === 1 ? change.target : change.target.parentElement;
+              if (!target || target.closest('[data-mui-read]')) continue;
+              if (change.type === 'attributes') { collect(target); continue; }
+              const owner = target.closest(md);
+              if (owner && !owner.closest('[data-streaming]')) dirty.add(owner);
+              for (const node of change.addedNodes) if (node.nodeType === 1 && !node.hasAttribute('data-mui-read') && !owner) collect(node);
+              if (records.size && change.removedNodes.length && !removed) removed = [...change.removedNodes].some(node => node.nodeType === 1);
+            }
+            if (!frame && (dirty.size || removed)) frame = win.requestAnimationFrame(flush);
+          });
+          collect(doc.body);
+          flush();
+          observer.observe(doc.body,{childList:true,subtree:true,characterData:true,attributeFilter:['data-streaming']});
+          return () => {
+            observer.disconnect();
+            if (frame) win.cancelAnimationFrame(frame);
+            dirty.clear();
+            for (const key of records.keys()) remove(key);
+            style.remove();
+          };
+        }
+
+    function installReadProcess(doc) {
+      const content = '[data-step-process-content]';
+      const item = '[data-chat-flow-kind]';
+      const summary = '[data-mui-process-summary]';
+      // Only the outer program header participates. Expanded subcalls keep their own icons.
+      const programLead = `${content} > ${item} [data-program-call] > * > [data-disclosure-header] > [data-disclosure-row]`;
+      const hidden = 'data-mui-process-fold';
+      const danger = '[data-state="error"], [data-state="failed"], [data-state="stopped"], [data-error="true"], [role="alert"]';
+      const busy = '[data-state="running"], [data-state="preparing"], [data-shimmer="true"], [aria-busy="true"]';
+      const style = doc.createElement('style');
+      style.dataset.muiReadProcess = '';
+      style.textContent = `
+        /* Reserve only the lost tail. New output fills it before the column grows. */
+        [data-chat-following-tail] [data-mui-process-hold] { min-height:var(--mui-process-floor); }
+        [data-step-process] [data-step-process-content] {
+          --dsh-chat-flow-gap: 2px; position: relative; min-width: 0;
+          background-image: linear-gradient(var(--dsw-alias-border-l2), var(--dsw-alias-border-l2));
+          background-size: 1px calc(100% - 18px); background-position: 8px 9px; background-repeat: no-repeat;
+        }
+        [data-step-process] [data-process-activity], [data-chat-flow-kind="turn-process"] button[data-turn-process] {
+          font-size: 13px; line-height: 22px; color: var(--dsw-alias-label-secondary);
+        }
+        [data-chat-flow-kind="turn-process"] button[data-turn-process] {
+          border-bottom: none; padding-bottom: 0; min-height: 28px; height: auto; font-variant-numeric: tabular-nums;
+        }
+        [data-mui-process-issue]::after {
+          content: attr(data-mui-process-issue); margin-inline-start: 8px; font-size: 12px;
+          color: var(--dsw-alias-state-warn-primary); white-space: nowrap;
+        }
+        ${content} > ${item} [data-disclosure-row], ${content} > ${item} ${summary} {
+          min-height: 26px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary);
+        }
+        ${content} > ${item} :is([data-tool], [data-variant="think"], .iFrn8G_root) [data-disclosure-row] > :first-child {
+          width: 16px; min-width: 16px; flex: none;
+        }
+        /* The host crossfades two children. Keep the idle artwork out of the
+           transition and fade only the leading slot, including on reversal. */
+        ${programLead} > :first-child { width:16px; min-width:16px; flex:none; }
+        ${programLead} > :first-child > [class*="_iconIdle"]:has(+ [class*="_chevronHover"]) { opacity:0; transition:none; }
+        ${programLead} > :first-child > [class*="_iconIdle"] + [class*="_chevronHover"] { opacity:1; transition:none; }
+        ${programLead}:not(:hover,:focus-visible,:has(:focus-visible),[aria-expanded=true],:has([aria-expanded=true])) > :first-child,
+        ${programLead}:not([aria-expanded]):not(:has(> button[aria-expanded])) > :first-child { opacity:0; }
+        @media (prefers-reduced-motion:no-preference) {
+          ${programLead} > :first-child { transition:opacity 100ms ease; }
+        }
+        ${content} > ${item} :is([data-tool],[data-variant="think"],.iFrn8G_root)
+          [data-disclosure-row] > :first-child > [class*="_iconIdle"]:has(+ [class*="_chevronHover"]) {
+          opacity:0; transition:none;
+        }
+        ${content} > ${item} :is([data-tool],[data-variant="think"],.iFrn8G_root)
+          [data-disclosure-row] > :first-child > [class*="_iconIdle"] + [class*="_chevronHover"] {
+          opacity:1; transition:none;
+        }
+        ${content} > ${item} :is([data-tool],[data-variant="think"],.iFrn8G_root)
+          [data-disclosure-row]:not(:hover,:focus-visible,:has(:focus-visible),[aria-expanded=true],:has([aria-expanded=true])) > :first-child:has(> [class*="_chevronHover"]),
+        ${content} > ${item} :is([data-tool][data-state="ok"], [data-variant="think"][data-state="ok"], .iFrn8G_root)
+          [data-disclosure-row]:not(:hover,:focus-visible,:has(:focus-visible),[aria-expanded=true],:has([aria-expanded=true])) > :first-child {
+          opacity:0;
+        }
+        @media (prefers-reduced-motion:no-preference) {
+          ${content} > ${item} :is([data-tool],[data-variant="think"],.iFrn8G_root) [data-disclosure-row] > :first-child { transition:opacity 100ms ease; }
+        }
+        @media (prefers-reduced-motion:no-preference) {
+          ${content} [data-disclosure-row] { transition:color 140ms ease; }
+          ${content} :is([data-state="running"],[data-state="preparing"]) [data-mui-process-action]:not([aria-expanded=true],:hover,:focus-within)::after {
+            background:linear-gradient(105deg,var(--dsw-alias-label-secondary) 25%,var(--dsw-alias-label-shimmer,var(--dsw-alias-label-primary)) 45% 55%,var(--dsw-alias-label-secondary) 75%) 100% 0 / 200% 100% no-repeat;
+            background-clip:text; color:transparent;
+            animation:mui-process-sweep 1.5s steps(48,end) .3s infinite both;
+          }
+        }
+        @keyframes mui-process-sweep { from {background-position:150% 0} 66.6667%,to {background-position:-50% 0} }
+        ${content} > ${item} :is([data-state="error"], [data-state="failed"]) [data-disclosure-row] {
+          color: var(--dsw-alias-state-error-primary, var(--dsw-alias-label-primary));
+        }
+        ${content} > ${item} [data-mui-retried] [data-disclosure-row]:not(:hover,:focus-within,[aria-expanded=true]) {
+          color: var(--dsw-alias-label-secondary);
+        }
+        ${content} [data-mui-retried] [data-disclosure-row]::after {
+          content: attr(data-mui-retry-label); font-size:12px; margin-inline-start:8px; white-space:nowrap;
+        }
+        ${content} > ${item} [data-tool]:is([data-state="running"],[data-state="preparing"]) [data-disclosure-row] {
+          font-weight:500;
+        }
+        ${content} [data-mui-process-action]:not([aria-expanded=true], :hover, :focus-within) > :nth-child(2) { font-size: 0; width: 0; flex: none; overflow: hidden; position: absolute; }
+        ${content} [data-mui-process-action]:not([aria-expanded=true], :hover, :focus-within)::after {
+          content: attr(data-mui-process-action); font-size: 13px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        ${content} > ${item}[${hidden}="more"], ${content} > ${item}[${hidden}="first"] > :not(${summary}) { display: none !important; }
+        ${content} > ${item} ${summary} {
+          display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent;
+          font-family: inherit; cursor: pointer; text-align: start; max-width: 100%; border-radius: var(--dsw-radius-sm);
+        }
+        ${content} ${summary}::before {
+          content: ''; width: 5px; height: 5px; flex: none; margin: 0 5px; border: solid currentColor;
+          border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); transition: transform 120ms ease, opacity 100ms ease;
+        }
+        ${content} ${summary}[aria-expanded=true]::before { transform: rotate(135deg); }
+        ${content} ${summary}:not(:hover,:focus-visible,[aria-expanded=true])::before,
+        ${content} > ${item} [data-tool]:is([data-state="error"],[data-state="failed"])
+          [data-disclosure-row]:not(:hover,:focus-visible,:has(:focus-visible),[aria-expanded=true],:has([aria-expanded=true])) > :first-child {
+          opacity: 0;
+        }
+        ${content} > ${item} ${summary}:is(:hover,:focus-visible) { color: var(--dsw-alias-label-primary); }
+        ${content} ${summary}:focus-visible { outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary)); }
+        @media (prefers-reduced-motion: reduce) { ${content} ${summary}::before { transition: none; } }
+      `;
+  doc.head.appendChild(style);
+      const zh = () => /^(zh|$)/i.test(doc.documentElement.lang);
+      const categories = new Map([
+        ['pwsh','command'], ['bash','command'], ['ops_bash','command'],
+        ['edit','change'], ['write','change'], ['apply_patch','change'],
+        ['ops_inspect_local_file', 'read'], ['read', 'read'], ['read_image', 'read'],
+        ['ops_grep', 'search'], ['ops_glob', 'search'], ['grep', 'search'], ['glob', 'search'],
+        ['web_search', 'web'], ['web_fetch', 'web'], ['compress', 'internal'], ['acp_status', 'internal']
+      ]);
+      const label = (type, n) => zh()
+        ? ({read:`读取文件 ${n} 次`, search:`搜索文件 ${n} 次`, web:`查阅网页 ${n} 次`, command:`执行了 ${n} 条命令`, change:`修改文件 ${n} 次`, internal:`内部记录 · ${n} 条`})[type]
+        : ({read:`${n} file reads`, search:`${n} file searches`, web:`${n} web lookups`, command:`Ran ${n} commands`, change:`${n} file edits`, internal:`Internal records · ${n}`})[type];
+      const opened = new WeakMap();
+      const names = new Map([
+        ['read', ['读取文件', 'Read file']], ['grep', ['搜索内容', 'Search text']],
+        ['glob', ['查找文件', 'Find files']], ['pwsh', ['执行命令', 'Run command']],
+        ['ops_inspect_local_file', ['读取文件', 'Read file']], ['ops_grep', ['搜索内容', 'Search text']],
+        ['ops_glob', ['查找文件', 'Find files']], ['ops_bash', ['执行命令', 'Run command']],
+        ['ops_discover_tools', ['查找工具', 'Find tools']], ['web_search', ['搜索网页', 'Search web']],
+        ['web_fetch', ['阅读网页', 'Read webpage']], ['read_image', ['查看图片', 'View image']]
+      ]);
+      // Only replace the collapsed visual label. Native text, file links and details stay intact.
+      const simplify = row => {
+        const tool = row.querySelector('[data-tool]');
+        const mode = tool?.dataset.tool;
+        const action = names.get(mode)?.[zh() ? 0 : 1];
+        const header = tool?.querySelector('[data-disclosure-row]');
+        if (!header) return;
+        const text = header.querySelector('span.hKdVjq_summary');
+        const raw = text?.textContent.trim();
+        if (!action || !['ok', 'running', 'preparing'].includes(tool.dataset.state) || !raw || !(raw === mode || raw.startsWith(mode + ' · '))) {
+          header.removeAttribute('data-mui-process-action');
+          return;
+        }
+        const description = raw.slice(mode.length).replace(/^\s*·\s*/, '');
+        const title = (mode === 'ops_bash' || mode === 'pwsh') && description ? description : action + (description ? ` · ${description}` : '');
+        if (header.dataset.muiProcessAction !== title) header.dataset.muiProcessAction = title;
+      };
+      const classify = row => {
+        if (!row.matches(item) || row.matches('[hidden], [data-chat-motion]') || row.querySelector(`${danger}, ${busy}, [data-state="warning"], [data-state="pending"], [role="dialog"]`)) return;
+        const tools = row.querySelectorAll('[data-tool]');
+        if (!tools.length) return row.querySelector('.iFrn8G_root') && 'internal';
+        const tool = tools[0];
+        if (tools.length !== 1 || tool.dataset.state !== 'ok' || row.dataset.chatFlowKind !== 'tool-call') return;
+        return categories.get(tool.dataset.tool);
+      };
+      const holds = new Map();
+      const active = col => col.hasAttribute('data-chat-motion') || col.querySelector('[data-chat-running]');
+      const release = col => {
+        col.removeAttribute('data-mui-process-hold');
+        col.style.removeProperty('--mui-process-floor');
+        holds.delete(col);
+      };
+      const reserve = box => {
+        const col = box.closest('[data-step-process]')?.parentElement;
+        if (!col?.matches('[data-chat-flow]') || holds.has(col) || !active(col)) return;
+        const tail = col.closest('[data-chat-following-tail]');
+        const sc = tail?.closest('[data-conversation-scroll]');
+        if (!sc?.clientHeight || sc.scrollTop <= 0 || !box.getClientRects().length) return;
+        const gap = sc.scrollHeight - sc.clientHeight - sc.scrollTop;
+        if (gap > 2 || tail.querySelector('[data-input-fold], [data-chat-motion="collapse"]')) return;
+        const height = col.offsetHeight - Math.max(0, gap);
+        if (height <= 0) return;
+        holds.set(col,{tail,sc,height});
+        col.style.setProperty('--mui-process-floor',height+'px');
+        col.setAttribute('data-mui-process-hold','');
+      };
+      const update = (box,automatic=false) => {
+        const rows = Array.from(box.children);
+        rows.forEach(simplify);
+        const types = rows.map(classify);
+        for (let i = 0; i < rows.length;) {
+          const type = types[i];
+          let end = i + 1;
+          while (type && types[end] === type) end++;
+          const count = end - i;
+          const grouped = type && (count > 1 || type === 'internal');
+          const first = rows[i];
+          if (automatic && grouped && !opened.get(first) && rows.slice(i,end).some(r=>!r.hasAttribute(hidden))) reserve(box);
+          let button = first.querySelector(`:scope > ${summary}`);
+          if (grouped && !button) {
+            button = doc.createElement('button');
+            button.type = 'button';
+            button.dataset.muiProcessSummary = type;
+            first.prepend(button);
+          }
+          if (grouped && opened.get(first) === undefined && rows.slice(i, end).some(r =>
+            r.contains(doc.activeElement) && doc.activeElement !== button || r.querySelector('[data-disclosure-row][aria-expanded=true], [data-disclosure-row] [aria-expanded=true]'))) opened.set(first, true);
+          const open = opened.get(first) === true;
+          if (grouped) {
+            const text = label(type, count);
+            if (button.textContent !== text) button.textContent = text;
+            button.setAttribute('aria-expanded', String(open));
+          }
+          for (let j = i; j < end; j++) {
+            const row = rows[j];
+            if (j !== i || !grouped) row.querySelector(`:scope > ${summary}`)?.remove();
+            if (!grouped || open) row.removeAttribute(hidden);
+            else row.setAttribute(hidden, j === i ? 'first' : 'more');
+          }
+          i = end;
+        }
+      };
+      const commandResult = (nodes,tool) => {
+        const key=tool.closest('[data-chat-node-key]')?.dataset.chatNodeKey;
+        if (!nodes || !key || categories.get(tool.dataset.tool)!=='command') return;
+        const root=nodes.get(key)?.data?.root;
+        if (root?.kind!=='tool-result' || root.call?.name!==tool.dataset.tool || !root.callId || root.parentCallId) return;
+        let args;
+        try { args=JSON.parse(root.call.argsRaw); } catch { return; }
+        if (!args || typeof args.command!=='string' || !args.command.trim() || args.run_in_background || args.background) return;
+        // A description is display-only. Keep the exact command, directory and all execution options.
+        const id=JSON.stringify([root.call.name,Object.keys(args).filter(k=>k!=='description').sort().map(k=>[k,args[k]])]);
+        return {root,id};
+      };
+      const refreshTurn = group => {
+        const key = group.getAttribute('data-chat-turn');
+        if (key === null || !group.parentElement) return;
+        const selector = `[data-chat-turn="${CSS.escape(key)}"]`;
+        const turn = group.parentElement.querySelector(`:scope > [data-chat-flow-kind="turn-process"]${selector} button[data-turn-process]`);
+        const groups=group.parentElement.querySelectorAll(`:scope > [data-step-process]${selector}`);
+        const nodes=installReadProcess.snapshots?.get(group.closest('[data-conversation-session]'));
+        const successes=new Map();
+        const tools=Array.from(groups,g=>[...g.querySelectorAll('[data-tool]')]).flat();
+        for (const tool of tools.reverse()) {
+          const state=tool.dataset.state;
+          const result=commandResult(nodes,tool);
+          let retried=false;
+          if (result) {
+            const {root,id}=result;
+            const later=successes.get(id);
+            if (state==='ok' && root.isError===false && !root.error && Number.isFinite(root.callTime)) successes.set(id,root);
+            else if (state==='error'||state==='failed') {
+              retried=!!later && root.isError===true && later.callId!==root.callId && Number.isFinite(root.time) && later.callTime>root.time;
+            }
+          }
+          tool.toggleAttribute('data-mui-retried',retried);
+          const row=tool.querySelector('[data-disclosure-row]');
+          if (retried && row) row.dataset.muiRetryLabel=zh()?'重试成功':'Retry succeeded';
+          else row?.removeAttribute('data-mui-retry-label');
+        }
+        if (!turn) return;
+        const failed=Array.from(groups).some(g=>[...g.querySelectorAll(danger)].some(el=>!el.matches('[data-mui-retried]')));
+        if (failed) turn.dataset.muiProcessIssue = zh() ? '有异常记录' : 'Issues recorded';
+        else turn.removeAttribute('data-mui-process-issue');
+      };
+      const refreshGroups = groups => {
+        const seen = new Map();
+        for (const group of groups) {
+          const parent=group.parentElement, key=group.dataset.chatTurn;
+          if (!parent || key===undefined) continue;
+          if (!seen.has(parent)) seen.set(parent,new Set());
+          if (seen.get(parent).has(key)) continue;
+          seen.get(parent).add(key);
+          refreshTurn(group);
+        }
+      };
+      installReadProcess.refresh = scope => refreshGroups(scope.querySelectorAll('[data-step-process]:has([data-state="error"],[data-state="failed"],[data-mui-retried])'));
+      const sync = (boxes,automatic=false) => {
+        const turns = new Set();
+        for (const box of boxes) {
+          if (!box.isConnected) continue;
+          update(box,automatic);
+          const group = box.closest('[data-step-process]');
+          if (group) turns.add(group);
+        }
+        refreshGroups(turns);
+      };
+      const toggle = event => {
+        const button = event.target.closest?.(summary);
+        const box = button?.closest(content);
+        if (!box) return;
+        const row = button.parentElement;
+        opened.set(row, !opened.get(row));
+        update(box);
+      };
+      const observer = new MutationObserver(records => {
+        const boxes = new Set();
+        for (const record of records) {
+          if (record.target.closest?.(summary)) continue;
+          if (record.type==='childList' && record.target.matches?.('[data-chat-flow]')) {
+            // A new group is handled by sync below. Revisit only the affected turns
+            // when an old group disappears or its summary mounts after the rows.
+            const keys=new Set();
+            for (const n of record.removedNodes) if (n.matches?.('[data-step-process][data-chat-turn]')) keys.add(n.dataset.chatTurn);
+            for (const n of record.addedNodes) if (n.matches?.('[data-chat-flow-kind="turn-process"][data-chat-turn]')) keys.add(n.dataset.chatTurn);
+            for (const key of keys) {
+              const sibling=record.target.querySelector(`:scope > [data-chat-turn="${CSS.escape(key)}"]`);
+              if (sibling) refreshTurn(sibling);
+            }
+          }
+          const box = record.target.closest?.(content);
+          if (box) { boxes.add(box); continue; }
+          for (const el of record.addedNodes) {
+            if (el.nodeType !== 1) continue;
+            if (el.matches(content)) boxes.add(el);
+            el.querySelectorAll(content).forEach(node => boxes.add(node));
+          }
+        }
+        if (boxes.size) sync(boxes,true);
+        for (const [col,{tail,sc,height}] of holds) {
+          if (!col.isConnected || !tail.hasAttribute('data-chat-following-tail') || !active(col) ||
+              col.offsetHeight > height + 1 || sc.scrollHeight - sc.clientHeight - sc.scrollTop > 2) release(col);
+        }
+      });
+      sync(doc.querySelectorAll(content));
+      observer.observe(doc.body, { childList: true, subtree: true, attributeFilter: ['data-state', 'data-tool', 'data-chat-motion', 'data-chat-following-tail', 'data-error', 'aria-busy', 'hidden'] });
+      doc.addEventListener('click', toggle, true);
+      return () => {
+        observer.disconnect();
+        doc.removeEventListener('click', toggle, true);
+        delete installReadProcess.refresh;
+        for (const col of holds.keys()) release(col);
+        doc.querySelectorAll(summary).forEach(node => node.remove());
+        doc.querySelectorAll(`[${hidden}]`).forEach(node => node.removeAttribute(hidden));
+        doc.querySelectorAll('[data-mui-process-issue]').forEach(node => node.removeAttribute('data-mui-process-issue'));
+        doc.querySelectorAll('[data-mui-process-action]').forEach(node => node.removeAttribute('data-mui-process-action'));
+        doc.querySelectorAll('[data-mui-retried]').forEach(node=>node.removeAttribute('data-mui-retried'));
+        doc.querySelectorAll('[data-mui-retry-label]').forEach(node=>node.removeAttribute('data-mui-retry-label'));
+        style.remove();
+      };
+    }
+
+    function installReadTabs(doc) {
+      const headerSelector = 'header.an3WzG_header';
+      const rowSelector = '.an3WzG_tabs';
+      const moreSelector = '.an3WzG_viewsMore';
+      const tabSelector = '[data-conversation-tabs] [role="tab"]';
+      const win = doc.defaultView ?? globalThis;
+      const style = doc.createElement('style');
+      style.dataset.muiReadTabs = '';
+      // The native header computes its pinned-tab limit from row.clientWidth.
+      // Keep that grid cell measurable, even while the flyout is closed.
+      style.textContent = `
+        header.an3WzG_header[data-mui-views] { min-height: 0; padding-bottom: 10px; }
+        header.an3WzG_header[data-mui-views="open"] { position: relative; z-index: 60; }
+        [data-mui-views] .mui-view-picker {
+          display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:0 6px;
+          min-width:26px; height:28px; flex:none; color:var(--dsw-alias-label-secondary);
+          background:transparent; border:0; border-radius:8px; cursor:pointer; font:inherit;
+          font-size:13px; line-height:18px; -webkit-app-region:no-drag;
+        }
+        [data-mui-views] .mui-view-picker span { white-space:nowrap; max-width:96px; overflow:hidden; text-overflow:ellipsis; }
+        [data-mui-views] .mui-view-picker span:empty { display:none; }
+        [data-mui-views] .mui-view-picker:is(:hover, :focus-visible, [aria-expanded=true]) {
+          color:var(--dsw-alias-label-primary); background:var(--dsw-alias-interactive-bg-hover);
+        }
+        [data-mui-views] .mui-view-picker[aria-expanded=true] svg { rotate:180deg; }
+        @container (width < 420px) { [data-mui-views] .mui-view-picker span { display:none; } }
+        [data-mui-views] .an3WzG_tabs {
+          position:relative; z-index:5; height:0; min-height:0; gap:0; margin:0; padding:0; overflow:visible;
+          flex-flow:column nowrap; align-items:flex-start; visibility:hidden; pointer-events:none;
+          -webkit-app-region:no-drag; --mui-view-width:min(100%, 216px);
+        }
+        [data-mui-views="open"] .an3WzG_tabs { visibility:visible; pointer-events:auto; }
+        [data-mui-views] .an3WzG_tabs :is(.an3WzG_viewTabs, .an3WzG_viewsMoreAnchor) {
+          display:flex; box-sizing:border-box; position:relative; left:var(--mui-view-left,0px); flex:none;
+          width:var(--mui-view-width); flex-flow:column nowrap; gap:0; padding:5px;
+          background:var(--dsw-alias-bg-layer-2); color:var(--dsw-alias-label-primary);
+          border-radius:12px; box-shadow:var(--dsw-elevation-prominent); -webkit-app-region:no-drag;
+        }
+        [data-mui-views] .an3WzG_tabs .an3WzG_viewTabs { margin-top:6px; max-height:min(52dvh,360px); overflow:auto; scrollbar-width:thin; }
+        [data-mui-views] .an3WzG_viewTabs:has(+ .an3WzG_viewsMoreAnchor) { border-radius:12px 12px 0 0; }
+        [data-mui-views] .an3WzG_tabs .an3WzG_viewsMoreAnchor { border-radius:0 0 12px 12px; box-shadow:var(--dsw-elevation-panel); }
+        [data-mui-views] .an3WzG_tabs :is(.an3WzG_tab, .an3WzG_viewsMore) {
+          box-sizing:border-box; display:flex; flex:none; align-items:center; justify-content:flex-start;
+          gap:8px; width:100%; height:auto; min-height:34px; margin:0; padding:6px 10px; border:0;
+          border-radius:8px; font:inherit; font-size:13px; line-height:20px; text-align:left;
+          color:var(--dsw-alias-label-primary); background:transparent; cursor:pointer;
+        }
+        [data-mui-views] .an3WzG_tabs .an3WzG_tabLabel { max-width:100%; min-width:0; }
+        [data-mui-views] .an3WzG_tabs .an3WzG_tab::after { content:none; }
+        [data-mui-views] .an3WzG_tabs .an3WzG_viewsMore::after { content:attr(aria-label); }
+        [data-mui-views] .an3WzG_tabs :is(.an3WzG_tab[aria-selected=true], .an3WzG_viewsMoreActive) { color:var(--dsw-alias-state-business-primary); font-weight:600; }
+        [data-mui-views] .an3WzG_tabs button:is(:hover,:focus-visible,[aria-expanded=true]) { background:var(--dsw-alias-interactive-bg-hover); }
+        [data-mui-views] :is(.mui-view-picker, .an3WzG_tabs button):focus-visible { outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary)); outline-offset:-2px; }
+        @media (prefers-reduced-motion:no-preference) {
+          [data-mui-views] .mui-view-picker svg { transition:rotate 150ms ease; }
+          [data-mui-views] .mui-view-picker { transition:background-color 120ms ease; }
+        }
+      `;
+  doc.head.appendChild(style);
+      const mounted = new Map();
+      let current = null;
+      const moreOpen = entry => entry.row.querySelector(`${moreSelector}[aria-expanded="true"]`);
+      const close = (restore = false) => {
+        const entry = current;
+        if (!entry) return;
+        current = null;
+        entry.header.dataset.muiViews = 'closed';
+        entry.button.setAttribute('aria-expanded', 'false');
+        if (restore && entry.button.isConnected) entry.button.focus({preventScroll:true});
+      };
+      const place = entry => {
+        const rect = entry.row.getBoundingClientRect();
+        const left = entry.button.getBoundingClientRect().left - rect.left;
+        entry.row.style.setProperty('--mui-view-left', `${Math.max(0, Math.min(left, rect.width - 216))}px`);
+      };
+      const open = (entry, backwards = false) => {
+        if (current) close();
+        current = entry;
+        place(entry);
+        entry.header.dataset.muiViews = 'open';
+        entry.button.setAttribute('aria-expanded', 'true');
+        const rows = [...entry.row.querySelectorAll('button:not(:disabled)')];
+        const target = backwards ? rows.at(-1) : rows.find(el => el.matches('[aria-selected=true],.an3WzG_viewsMoreActive')) || rows[0];
+        target?.focus({preventScroll:true});
+      };
+      const sync = entry => {
+        const active = entry.row.querySelector(`${tabSelector}[aria-selected=true]`);
+        const more = entry.row.querySelector(moreSelector);
+        const zh = (doc.documentElement.lang || win.navigator.language).toLowerCase().startsWith('zh') || /[\u3400-\u9fff]/.test(entry.row.textContent);
+        const label = active?.textContent.trim() || more?.getAttribute('aria-label') || '';
+        const title = `${zh ? '切换视图' : 'Switch view'}${label ? ` · ${label}` : ''}`;
+        entry.button.title = title;
+        entry.button.setAttribute('aria-label', title);
+        const shown = active && active === entry.row.querySelector(tabSelector) ? '' : label;
+        if (entry.label.textContent !== shown) entry.label.textContent = shown;
+        if (current === entry && entry.selected !== active) close(true);
+        entry.selected = active;
+        if (current === entry) place(entry);
+      };
+      const remove = entry => {
+        if (current === entry) close();
+        entry.observer.disconnect();
+        entry.resize?.disconnect();
+        entry.button.remove();
+        entry.header.removeAttribute('data-mui-views');
+        entry.row.style.removeProperty('--mui-view-left');
+        mounted.delete(entry.header);
+      };
+      const mount = header => {
+        const row = header.querySelector(rowSelector);
+        const cluster = header.querySelector('.an3WzG_titleCluster');
+        const crumbs = cluster?.querySelector('.an3WzG_crumbs');
+        const old = mounted.get(header);
+        if (old && old.row === row && old.button.parentNode === cluster && header.isConnected && row.querySelector(tabSelector)) return;
+        if (old) remove(old);
+        if (!header.isConnected || !row?.querySelector(tabSelector) || !crumbs || crumbs.parentElement !== cluster) return;
+        const button = doc.createElement('button');
+        button.className = 'mui-view-picker';
+        button.type = 'button';
+        button.setAttribute('aria-expanded','false');
+        button.innerHTML = '<span></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        const entry = {header, row, button, label:button.firstElementChild};
+        button.onclick = () => current === entry ? close(true) : open(entry);
+        button.onkeydown = event => {
+          if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
+          event.preventDefault();
+          open(entry, event.key === 'ArrowUp');
+        };
+        entry.observer = new win.MutationObserver(() => sync(entry));
+        entry.observer.observe(row, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-selected','aria-label']});
+        if (win.ResizeObserver) {
+          entry.resize = new win.ResizeObserver(() => { if (current === entry) place(entry); });
+          entry.resize.observe(header);
+        }
+        mounted.set(header,entry);
+        crumbs.after(button);
+        header.dataset.muiViews = 'closed';
+        sync(entry);
+      };
+      const outside = event => {
+        if (!current || current.row.contains(event.target) || current.button.contains(event.target)) return;
+        if (event.target.closest?.('.an3WzG_viewsMoreMenu') || (moreOpen(current) && event.target.closest?.('[role=menu]'))) return;
+        close();
+      };
+      const clicked = event => {
+        if (!current) return;
+        if (current.row.contains(event.target) && event.target.closest(tabSelector)) close(true);
+        // Two consecutive unpinned views both have no selected tab. Check whether
+        // the native menu dismissed itself rather than relying on aria-selected.
+        else if (event.target.closest?.('.an3WzG_viewsMoreMenu') && moreOpen(current)) {
+          const entry = current;
+          win.requestAnimationFrame(() => {
+            if (current === entry && !moreOpen(entry)) close(true);
+          });
+        }
+      };
+      const keydown = event => {
+        if (!current || moreOpen(current) || event.defaultPrevented) return;
+        if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
+        if (!current.row.contains(event.target)) return;
+        const rows = [...current.row.querySelectorAll('button:not(:disabled)')];
+        const i = rows.indexOf(event.target);
+        const index = {ArrowUp:i-1, ArrowDown:i+1, Home:0, End:rows.length-1}[event.key];
+        if (index === undefined || !rows.length) return;
+        event.preventDefault();
+        rows[(index + rows.length) % rows.length].focus();
+      };
+      const observer = new win.MutationObserver(records => {
+        const dirty = new Set();
+        for (const record of records) {
+          const header = record.target.closest?.(headerSelector);
+          if (header) dirty.add(header);
+          for (const node of record.addedNodes) {
+            if (node.nodeType !== 1) continue;
+            if (node.matches(headerSelector)) dirty.add(node);
+            else if (node.childElementCount && !header) node.querySelectorAll(headerSelector).forEach(h => dirty.add(h));
+          }
+        }
+        for (const entry of mounted.values()) if (!entry.header.isConnected) remove(entry);
+        dirty.forEach(mount);
+      });
+      doc.querySelectorAll(headerSelector).forEach(mount);
+      observer.observe(doc.body,{childList:true,subtree:true});
+      doc.addEventListener('pointerdown',outside,true);
+      doc.addEventListener('focusin',outside,true);
+      doc.addEventListener('keydown',keydown,true);
+      doc.addEventListener('click',clicked,true);
+      return () => {
+        observer.disconnect();
+        doc.removeEventListener('pointerdown',outside,true);
+        doc.removeEventListener('focusin',outside,true);
+        doc.removeEventListener('keydown',keydown,true);
+        doc.removeEventListener('click',clicked,true);
+        for (const entry of mounted.values()) remove(entry);
+        style.remove();
+      };
+    }
+
     function NavigationUI({ t, useSessions, useWorkspaces }) {
       React.useEffect(() => installSidebarMotion(document), []);
       // The host drops folderActive when a project closes. Match the main session
@@ -3099,6 +4031,10 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         try {
         bootMark('apply:enter', [typeof ctx.slots, typeof ctx.slots?.inject, typeof ctx.get, typeof ctx.effect, typeof ctx.locale?.register].join(','));
         ctx.effect(() => installUserMetaReveal());
+        ctx.effect(() => installReadBody(document));
+        ctx.effect(() => installTypingMotion(document));
+        ctx.effect(() => installReadProcess(document));
+        ctx.effect(() => installReadTabs(document));
         // Both sidebars open at their narrowest allowed width, and the resize handles
         // stay live: only the layout store's untouched startup values are replaced.
         ctx.effect(() => {

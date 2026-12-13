@@ -33,11 +33,20 @@ assert.match(source, /\$\{glideList\} \$\{glideRow\}:disabled::before, \$\{glide
   'disabled rows must never paint the fill');
 
 // 4. The JS animator must extend the sidebar row/list sets, not replace them.
-const rowClosest = source.search(/event\.target\.closest\?\.\(`\$\{guideRow\}, \$\{navRow\}, \$\{glideRow\}`\)/);
-const listClosest = source.search(/row\?\.closest\(`\$\{guide\}, \$\{wideNav\} \.wtg9ga_scrollArea, \$\{glideList\}`\)/);
+const rowClosest = source.search(/event\.target\.closest\?\.\(`\$\{guideRow\}, \$\{navRow\}, \$\{glideRow\}, \$\{readingRow\}`\)/);
+const listClosest = source.search(/row\?\.closest\(`\$\{guide\}, \$\{wideNav\} \.wtg9ga_scrollArea, \$\{glideList\}, \[data-changed-files\] \.HOHHba_list`\)/);
 assert.ok(rowClosest >= 0, 'installSidebarMotion must match glide rows alongside sidebar rows');
 assert.ok(listClosest >= 0, 'installSidebarMotion must match glide lists alongside the sidebar lists');
 assert.ok(rowClosest < listClosest, 'the row lookup must come before the list lookup');
+
+// Table rows are not list items: their fill belongs to the row, so the list is the table body and
+// the paint goes on the first cell (a `tr` pseudo-element would add a phantom column).
+assert.match(source, /const table = row\?\.localName === 'tr';/,
+  'table rows must be detected before resolving the list');
+assert.match(source, /const list = table \? row\.parentElement : row\?\.closest\(/,
+  'table rows must resolve their list to the table body');
+assert.match(source, /play\(table \? row\.cells\[0\] : row,/,
+  'the travelling fill must be painted on the first cell of a table row');
 
 // 5. Reduced motion falls back to a static state instead of animating.
 assert.match(source, /if \(reduce\.matches \|\| event\.buttons\) return;/,

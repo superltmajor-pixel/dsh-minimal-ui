@@ -16,6 +16,17 @@ This plugin adds no features; it only subtracts. Three principles run through ev
 
 Work can happen in the background, but what reaches the user should be the key, necessary information. So it adjusts elements the official interface already has — no new panels, no new entry points, no new workflows.
 
+## What's new in 0.11.5
+
+- The process of a turn is no longer an endless list of tool calls: consecutive reads, searches, commands and file edits fold into one row each, and opening it still shows the original records. When a failed command is retried successfully in the same turn, the failed row is marked "retried"; only unresolved errors are flagged.
+- The transcript is re-set for reading: larger type and line height, clearer heading levels, tables aligned to the text column at both ends, code blocks longer than 20 lines folded by default, and an outline for long answers.
+- The view tabs collapse to a single row and give the height back to the transcript; unpinned views still open through the native "more views" menu.
+- Reasoning, running commands and file reads share the "deep diving" sweep while they are active, and it stops as soon as the step finishes or fails.
+- Newly typed text rises and fades in; Chinese input animates only after a candidate is confirmed, a paste fades in once, and deleting or undoing stays instant.
+- Program-call rows such as computer actions share the same hover chevron as reasoning rows, and hover highlights in tables and the edited-files list now slide like the sidebars.
+- The model, reasoning-effort and agent-team menu shares the current theme surface instead of a dark card in the light theme, and follows a theme switch while open.
+- Fixed: the transcript jumping back to a finished turn while output was still running, the tool row flashing its original icon before the chevron, a misaligned table hover highlight, and a scattered edited-files list.
+
 ## What's new in 0.10.77
 
 - Secondary pages now share the sidebars' hover feel: rows in menus, dropdown options, tab bars and the settings dialog's left navigation slide their highlight from the previous row instead of fading in from nothing. Matching is by semantic role, disabled rows stay out, and reduced-motion users get a plain static switch.
@@ -94,13 +105,13 @@ The plugin never modifies official source; everything is injected styles and mou
 
 ## Compatibility
 
-The current source targets the **DSH 0.2.2-rc.2 Web UI** and was developed on the Windows desktop client; from 0.10.72 it is also exercised on 0.2.2-rc.5. Verification for 0.10.77 covers ten package-level self-checks (including transcript position anchoring after a fold, composer seat hold, caption handoff, seat hit-testing and the secondary-page hover highlight) plus several isolated-browser checks against the host's real styles: light/dark colours of tooltips and hover cards, sidebar grouping and folding, toolbar buttons, and the travel and stable geometry of the secondary-page slide. Frame-by-frame measurements (fold displacement, the flash frame, colouring) come from real desktop recordings. The Windows title-bar "App / Edit" entries are operating-system native menus that page styles cannot reach, so their final feel still needs desktop confirmation, and interface acceptance in a fresh profile is not complete. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.2.2-rc.1 <0.2.3-0`.
+The current source targets the **DSH 0.3.0-rc.1 Web UI** and was developed on the Windows desktop client. Verification for 0.11.5 covers ten package-level self-checks plus isolated-browser checks against the host's real components: the hover chevron on program-call and reasoning rows, the light/dark colours and text contrast of the model menu, the slide and stable geometry of table and edited-file rows, the composer's first key, rapid typing, IME confirmation, paste and undo, and the running sweep with reduced motion. Frame-by-frame measurements come from real desktop recordings. The Windows title-bar "App / Edit" entries are operating-system native menus that page styles cannot reach, so their final feel still needs desktop confirmation, and interface acceptance in a fresh profile is not complete. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.3.0-rc.1 <0.3.1-0`.
 
 Because it changes layout, it may conflict with other plugins that modify the same areas. If you previously installed a local development build, disable it first so two copies do not adjust the same interface.
 
 ## Install
 
-From npm (current version `dsh-minimal-ui@0.10.77`):
+From npm (current version `dsh-minimal-ui@0.11.5`):
 
 ```sh
 dsh plugin --profile web add dsh-minimal-ui
