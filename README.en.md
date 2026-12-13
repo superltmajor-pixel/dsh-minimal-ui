@@ -1,5 +1,7 @@
 # Minimal UI
 
+[![npm](https://img.shields.io/npm/v/dsh-minimal-ui?color=2b7fff&label=npm)](https://www.npmjs.com/package/dsh-minimal-ui)
+
 [中文](https://github.com/superltmajor-pixel/dsh-minimal-ui/blob/main/README.md) · **English**
 
 A quieter, reading-focused interface for DeepSeek Harness: a tighter sidebar and typography, fewer persistent controls, and the session details you use most moved into the toolbar.

@@ -1,5 +1,7 @@
 # 极简界面 · Minimal UI
 
+[![npm](https://img.shields.io/npm/v/dsh-minimal-ui?color=2b7fff&label=npm)](https://www.npmjs.com/package/dsh-minimal-ui)
+
 **中文** · [English](https://github.com/superltmajor-pixel/dsh-minimal-ui/blob/main/README.en.md)
 
 为 DeepSeek Harness 提供更安静、聚焦阅读的界面：收紧侧栏与排版、减少常驻按钮，把常用会话信息集中到工具栏。
