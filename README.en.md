@@ -18,7 +18,15 @@ This plugin adds no features; it only subtracts. Three principles run through ev
 
 Work can happen in the background, but what reaches the user should be the key, necessary information. So it adjusts elements the official interface already has — no new panels, no new entry points, no new workflows.
 
-## What's new in 0.11.5
+## What's new in 0.11.16
+
+- Removed the leftover guide-fold switch and all related code on the right-hand start page (registry probe, hidden-style injection, menu-row registration); the host's native tool list returns.
+- The task progress row now expands and collapses on click; hovering no longer opens it (0.11.15). The task name is back to 13px regular weight, keeping only its blue colour and sweep (0.11.14).
+- Removed the task row's arrow and close button and moved the timer to the right (0.11.13); the completion count now follows the task name directly, with a grey-blue soft glow and a 2.2s sweep for the current task (0.11.12); the current task name sweeps in theme blue while counts and elapsed time stay grey (0.11.11).
+- Task progress joined the right side of "deep diving", opens a checklist on click, and collapses when the run ends (0.11.10); a single line above the composer shows a progress ring, count and current task (0.11.9).
+- Newly typed text now uses a continuous ~180ms fade and the caret breathes (0.11.8); the main composer is a persistent single-line capsule that grows upward for multiple lines, and toolbar and right-sidebar icons share a line-icon style (0.11.7); space is reserved from actual composer and task-panel height while "deep diving" shows (0.11.6).
+
+### What's new in 0.11.5 (history)
 
 - The process of a turn is no longer an endless list of tool calls: consecutive reads, searches, commands and file edits fold into one row each, and opening it still shows the original records. When a failed command is retried successfully in the same turn, the failed row is marked "retried"; only unresolved errors are flagged.
 - The transcript is re-set for reading: larger type and line height, clearer heading levels, tables aligned to the text column at both ends, code blocks longer than 20 lines folded by default, and an outline for long answers.
@@ -63,7 +71,7 @@ Work can happen in the background, but what reaches the user should be the key, 
 
 - The send button loses its blue disc: transparent background, a brand-colored ring on hover.
 - The composer sits higher and flatter; the model name keeps only its icon and the permission control becomes an icon.
-- An empty composer folds into one blank bar (only attach + and model), expanding on a click in the blank area or keyboard focus; it stays open while typing and folds back on a blank click or outside click.
+- The main composer is a persistent single-line capsule: clicking and losing focus no longer fold it, and it grows upward for multiple lines. Attach + and send stay at the two ends, with permissions, context and model below; the trajectory and stats views use the same capsule.
 - The + menu closes on a second click; menu backgrounds are forced opaque so the UI never shows through.
 
 **The toolbar carries the information**
@@ -77,9 +85,9 @@ Work can happen in the background, but what reaches the user should be the key, 
 - The search box, timestamps, and section headers appear on hover; a theme toggle joins the footer, aligned with the account row.
 - The start page hides the large compass and unifies tool icons as line art; third-party tool cards keep the host's native order (no "more tools" folding since 0.10.64).
 
-**Panels you can close or fold**
+**Task progress and foldable panels**
 
-- The task panel gains a close button and shows state as dots.
+- Task progress sits on one line to the right of "deep diving": a progress ring, completion count and current task name; click the line to open the full checklist.
 - "Edited N files" folds into a title row by default, expanded by the arrow at its right.
 - The last user message after a failure or interruption can be filled back into the composer for editing, without deleting the original or sending it.
 
@@ -102,18 +110,18 @@ The plugin never modifies official source; everything is injected styles and mou
 | Header status | Four status items with text and counts | Icons + muted text, original wording kept as hover tooltips |
 | Sidebar | Full-width new-session button, time and search always on | Brand row only; auxiliary info on hover |
 | Start page | Centered compass + colorful illustration icons | No compass, line icons, third-party cards in native order |
-| Tasks / changes | Panel cannot be closed, file list expanded | Closable; file list folds into a title row |
+| Tasks / changes | Separate task panel, file list expanded | One-line progress beside "deep diving", click for the checklist; file list folds into a title row |
 | Settings dialog | Fixed and centered, cannot be moved | Draggable |
 
 ## Compatibility
 
-The current source targets the **DSH 0.3.0-rc.1 Web UI** and was developed on the Windows desktop client. Verification for 0.11.5 covers ten package-level self-checks plus isolated-browser checks against the host's real components: the hover chevron on program-call and reasoning rows, the light/dark colours and text contrast of the model menu, the slide and stable geometry of table and edited-file rows, the composer's first key, rapid typing, IME confirmation, paste and undo, and the running sweep with reduced motion. Frame-by-frame measurements come from real desktop recordings. The Windows title-bar "App / Edit" entries are operating-system native menus that page styles cannot reach, so their final feel still needs desktop confirmation, and interface acceptance in a fresh profile is not complete. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.3.0-rc.1 <0.3.1-0`.
+The current source targets the **DSH 0.3.0 Web UI** (0.3.0-rc.1 through 0.3.0-rc.3) and was developed on the Windows desktop client. Verification for 0.11.16 covers ten package-level self-checks, 33 node:test checks and isolated-browser checks against the host's real components: the hover chevron on program-call and reasoning rows, the light/dark colours and text contrast of the model menu, the slide and stable geometry of table and edited-file rows, typing and caret motion, the task progress row, and the running sweep with reduced motion. Frame-by-frame measurements come from real desktop recordings. The Windows title-bar "App / Edit" entries are operating-system native menus that page styles cannot reach, so their final feel still needs desktop confirmation, and interface acceptance in a fresh profile is not complete. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.3.0-rc.1 <0.3.1-0`.
 
 Because it changes layout, it may conflict with other plugins that modify the same areas. If you previously installed a local development build, disable it first so two copies do not adjust the same interface.
 
 ## Install
 
-From npm (current version `dsh-minimal-ui@0.11.5`):
+From npm (current version `dsh-minimal-ui@0.11.16`):
 
 ```sh
 dsh plugin --profile web add dsh-minimal-ui

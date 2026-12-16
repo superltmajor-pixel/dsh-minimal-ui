@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-minimal-ui',
   factory(require) {
-    const pluginVersion = '0.11.5';
+    const pluginVersion = '0.11.16';
     // Keep initialization failures visible without logging ordinary renders or activations.
     const bootMark = (tag, extra) => {
       try {
@@ -62,7 +62,16 @@ window.__ModuleLoader__.load({
       const selector = `${permissionIconHost}:has(${paths.join(', ')})`;
       return { selector, mask: iconMask(shield + artwork), warning };
     });
-    const presetMask = iconMask('<path d="M4.15 10.6a6.25 6.25 0 0 1 2.3-5.15m7.1 0a6.25 6.25 0 0 1 2.3 5.15M7.25 15.6a6.25 6.25 0 0 0 5.5 0"/><circle cx="10" cy="4.35" r="2.35"/><circle cx="4.65" cy="13.8" r="2.35"/><circle cx="15.35" cy="13.8" r="2.35"/>');
+    const headerMask = paths => iconMask(`<g stroke-width="1.667">${paths}</g>`);
+    const presetMask = headerMask('<path d="M8.8 5.8 5 12.6m6.2-6.8 3.8 6.8M6 14.5h8"/><circle cx="10" cy="4" r="2"/><circle cx="4" cy="14.5" r="2"/><circle cx="16" cy="14.5" r="2"/>');
+    const listMask = iconMask('<g stroke-width="1.5"><path d="m2 5 1.5 1.5L6 3.5M9 5h9M9 10h9M9 15h6M2.5 10h2M2.5 15h2"/></g>');
+    const moreMask = iconMask('<g fill="black" stroke="none"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></g>');
+    const panelMask = iconMask('<g stroke-width="1.5"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M12.5 3v14"/></g>');
+    const panelLeftMask = iconMask('<g stroke-width="1.5"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M7.5 3v14"/></g>');
+    const splitMask = headerMask('<rect x="2.2" y="2.8" width="15.6" height="14.4" rx="2.8"/><path d="M10 2.8v14.4"/>');
+    const fullscreenMask = headerMask('<path d="M3 7.2V4.4A1.4 1.4 0 0 1 4.4 3H7.2M12.8 3h2.8A1.4 1.4 0 0 1 17 4.4v2.8M17 12.8v2.8a1.4 1.4 0 0 1-1.4 1.4h-2.8M7.2 17H4.4A1.4 1.4 0 0 1 3 15.6v-2.8"/>');
+    const exitFullscreenMask = headerMask('<path d="M7.2 3v2.8A1.4 1.4 0 0 1 5.8 7.2H3M12.8 3v2.8A1.4 1.4 0 0 0 14.2 7.2H17M17 12.8h-2.8A1.4 1.4 0 0 0 12.8 14.2V17M3 12.8h2.8A1.4 1.4 0 0 1 7.2 14.2V17"/>');
+    const titleControls = ':is(.an3WzG_headerUtilities button:is([data-context-menu-trigger],[data-session-panel-toggle]), [data-conversation-header-corner] button[data-sidebar-right-expand], [data-dockkit-strip-chrome] button:is([data-dockkit-split-button],[data-sidebar-right-mode],[data-sidebar-right-toggle]))';
     const teamMask = iconMask('<circle cx="7.4" cy="6.45" r="3.2"/><path d="M1.8 16.65v-.75c0-2.35 2.5-4.05 5.6-4.05s5.6 1.7 5.6 4.05v.75M13.35 3.6a3.1 3.1 0 0 1 0 5.85m1.95 2.75c1.95.6 2.95 2 2.95 3.7v.75"/>');
     const jobsMask = iconMask('<path d="m9.05 2.7-6.6 3.25a.85.85 0 0 0 0 1.55l6.6 3.25a2.2 2.2 0 0 0 1.9 0l6.6-3.25a.85.85 0 0 0 0-1.55l-6.6-3.25a2.2 2.2 0 0 0-1.9 0ZM2 10.55l7.05 3.5a2.2 2.2 0 0 0 1.9 0l7.05-3.5M2 14l7.05 3.5a2.2 2.2 0 0 0 1.9 0L18 14"/>');
     const headerButton = '.an3WzG_headerActions button:has(> :is([data-subagent-count], [data-job-count]))';
@@ -72,11 +81,13 @@ window.__ModuleLoader__.load({
     const activeComposerSeat = ':is([data-phase="active"], .an3WzG_embeddedBody[data-content-phase="active"]) [data-composer-seat]:not([data-ann-expanded-composer]):has(.an3WzG_composerStack .GRgSLq_root)';
     const composerStack = '.an3WzG_composerStack';
     const composerVisualHeight = '--minimalui-composer-visual-height';
-    const mainScroll = '.an3WzG_root[data-phase="active"] .an3WzG_body[data-content-phase="active"] [data-conversation-scroll]:not(.an3WzG_embeddedBody *, :has([data-conversation-composer-overlay]))';
+    const mainScroll = '.an3WzG_root[data-phase="active"] .an3WzG_body[data-content-phase="active"] [data-conversation-scroll]:not(.an3WzG_embeddedBody *)';
     const normalSeat = '[data-composer-seat]:not([data-ann-expanded-composer], [data-ann-minimized-composer])';
     // The composer stack is the only stable landmark: the slot chain wraps it in an
     // unnamed element, so match the seat by what it contains, never by a wrapper name.
-    const mainComposerSeat = `${mainScroll} > ${normalSeat}:has(${composerStack} .GRgSLq_root)`;
+    const stackSeat = `${normalSeat}:has(${composerStack} .GRgSLq_root)`;
+    const mainComposerSeat = `${mainScroll} > ${stackSeat}`;
+    const capsule = `${mainComposerSeat} ${composerStack} .GRgSLq_card[data-composer-card]:has(> [data-input-scroll]):has(> .GRgSLq_row)`;
     // Scoped to the verified host modules. Unknown markup is left alone.
     const wideNav = '.wtg9ga_root:not(.wtg9ga_collapsed)';
     const navRow = ':is(.wtg9ga_panelEntry, .wtg9ga_moreAnchor .wtg9ga_panelRow, .wnFoaW_projectRow, .wnFoaW_sessionRow:not(.wnFoaW_dropBefore, .wnFoaW_dropAfter))';
@@ -653,13 +664,17 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 /* The host autofocuses the composer, so an empty box shows a blinking caret before the
    pointer ever arrives. installCaretQuiet marks each editor with data-minimalui-typed as
    soon as it holds text; until then the caret stays invisible and returns on hover. This
-   applies to every composer (new session and existing conversations alike). */
+   applies to every composer (new session and existing conversations alike). The same
+   colour is driven by the registered --mui-caret-fade: while focused it breathes, and
+   input events restart it so the caret stays solid while typing. */
 [data-composer-input]:not([data-minimalui-typed]) { caret-color: transparent !important; }
 .GRgSLq_card:hover [data-composer-input],
 .GRgSLq_card[data-minimalui-engaged] [data-composer-input],
 [data-composer-input][data-minimalui-typed] {
-  caret-color: var(--dsw-alias-state-business-primary) !important;
+  caret-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) calc(var(--mui-caret-fade, 1) * 100%), transparent) !important;
 }
+@property --mui-caret-fade { syntax: "<number>"; inherits: true; initial-value: 1; }
+@keyframes mui-caret-breathe { 0%, 100% { --mui-caret-fade: 1; } 50% { --mui-caret-fade: .36; } }
 /* The main chat reserves only the folded bar: the seat keeps that footprint, and the
    composer floats above the transcript instead of joining its flow. The seat is a flex
    child with margin-top:auto, so a fixed min-height is exactly the floor it needs, and a
@@ -670,6 +685,13 @@ ${mainComposerSeat} ${composerStack} {
   position: absolute; inset: auto 0 0;
   /* Leave room for the toolbar, bottom inset and floating return button in short panes. */
   --dsh-composer-text-max-height: min(336px, max(40px, calc(var(--dsh-conversation-viewport-height, 100dvh) - 144px)));
+}
+/* While the running row is mounted, let the host measure the whole stack, including
+   the task panel. Its chat list already supplies 16px below the last row. Keep the
+   footprint when following pauses so scrolling up does not collapse the scroll range. */
+${mainScroll}:has([data-chat-running]) > ${stackSeat} ${composerStack} {
+  position: relative;
+  inset: auto;
 }
 ${mainScroll}:has(> ${normalSeat} ${composerStack}) .V4vHZW_toBottomSlot {
   bottom: calc(var(${composerVisualHeight}, var(--dsh-composer-height, 152px)) + 16px);
@@ -739,22 +761,146 @@ ${knownPermissionIcon}::after {
   display: block !important;
   visibility: visible; opacity: 1; transition: opacity 120ms ease;
 }
+/* The row stays in its original React tree. Anchor the two edge actions to
+   its top, so additional lines grow above them and never move the toolbar. */
+${mainComposerSeat}:has([data-input-scroll]) ${composerStack} { position:relative; inset:auto; }
+${mainComposerSeat} .GRgSLq_root:has([data-input-scroll]) { padding-bottom:12px; }
+${capsule} {
+  --bar:36px; --end-space:48px;
+  margin-bottom:var(--bar); padding:8px 0; gap:0; border-radius:24px;
+  transition:none;
+  &:has(.GRgSLq_primary:not([aria-busy])):has(.GRgSLq_primary[aria-busy]) { --end-space:84px; }
+  &:has([data-composer-input]:focus) { --dsw-elevation-stroke-color:var(--dsw-alias-border-l4); }
+  & > [data-input-scroll] {
+    display:block !important; margin:0 var(--end-space) 0 48px; transition:none !important;
+  }
+  & .GRgSLq_input { min-height:32px; padding:4px 0; }
+  & .GRgSLq_placeholder { inset:4px 0 auto; }
+  & [data-composer-placeholder] { opacity:0; }
+  &:hover:not(:has(> .GRgSLq_row:hover)) [data-composer-placeholder] { opacity:.78; }
+  & [data-composer-input]:focus:not([data-composer-chip-selected]) { caret-color:color-mix(in srgb, var(--dsw-alias-state-business-primary) calc(var(--mui-caret-fade, 1) * 100%), transparent) !important; }
+  & > .GRgSLq_row {
+    position:absolute; inset:100% 0 auto; height:var(--bar); min-height:0;
+    box-sizing:border-box; flex-wrap:nowrap; padding:4px 6px; gap:6px;
+  }
+  & .GRgSLq_tools:not([hidden]) { flex:1; gap:4px; }
+  & .minimalui-stats { display:inline-flex; }
+  & .GRgSLq_standardControls > :has(.minimalui-stats) { flex:none; display:flex; align-items:center; }
+  & .GRgSLq_standardControls > :has(._9r0rkG_trigger) { min-width:0; }
+  & .GRgSLq_trailing { flex:0 1 auto; max-width:55%; gap:4px; }
+  & .GRgSLq_trailingActive { flex:1; max-width:none; }
+  & .GRgSLq_standardControls { gap:4px; }
+  & :is(.GRgSLq_tools,.GRgSLq_trailing) > :is(.GRgSLq_add,.GRgSLq_primary,:has(> .GRgSLq_add),:has(> .GRgSLq_primary)) {
+    position:absolute; bottom:calc(100% + 8px); width:32px; height:32px; display:grid; place-items:center;
+  }
+  & .GRgSLq_tools > :is(.GRgSLq_add,:has(> .GRgSLq_add)) { left:8px; }
+  & .GRgSLq_trailing > :is(.GRgSLq_primary,:has(> .GRgSLq_primary)) { right:8px; }
+  & .GRgSLq_trailing > :is(.GRgSLq_primary,:has(> .GRgSLq_primary)):has(~ .GRgSLq_primary, ~ * > .GRgSLq_primary) { right:44px; }
+  & :is(._86kJGG_trigger,._9r0rkG_trigger) {
+    background:transparent; color:var(--dsw-alias-label-secondary); font-size:12px; font-weight:400;
+    gap:4px; padding:0 6px; max-width:100%; border-radius:8px;
+  }
+  & .GRgSLq_add { background:transparent; }
+  & :is(.GRgSLq_add,._86kJGG_trigger,._9r0rkG_trigger):is(:hover,:focus-visible,[aria-expanded=true]):not(:disabled) {
+    background:var(--dsw-alias-interactive-bg-hover);
+  }
+  & ._86kJGG_triggerLabel {
+    display:block !important; position:static; transform:none; opacity:1; visibility:visible; padding:0;
+    background:none; color:inherit; box-shadow:none; transition:none;
+  }
+  & ._9r0rkG_triggerLabel { display:block; }
+  & ._86kJGG_trigger > ._86kJGG_chevron,
+  & ._9r0rkG_trigger > ._9r0rkG_chevron { display:none; }
+  /* Use the model name alone when there is space for it. */
+  & ._9r0rkG_trigger:has(._9r0rkG_triggerLabel:not(:empty)) ._9r0rkG_triggerIcon { display:none; }
+  & ._86kJGG_triggerIcon { display:inline-flex; align-items:center; justify-content:center; }
+  & ${knownPermissionIcon}::after {
+    width:16px; height:16px;
+    mask-image:${iconMask('<path d="M10 2 17 5v4c0 4.2-3 7.2-7 9-4-1.8-7-4.8-7-9V5Z"/>')};
+  }
+  & .minimalui-stat { border-radius:8px; }
+  & .minimalui-stat svg { width:15px; height:15px; }
+  & .minimalui-stat circle { stroke-width:1.75; }
+  & :is(._86kJGG_trigger,._9r0rkG_trigger,.minimalui-stat):enabled:not([data-warning]):is(:hover,:focus-visible,[aria-expanded=true]) {
+    color:var(--dsw-alias-label-primary); background-color:var(--dsw-alias-interactive-bg-hover);
+  }
+  & ._9r0rkG_trigger:focus-visible { outline:1.5px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary)); outline-offset:-2px; }
+  @media (prefers-reduced-motion: no-preference) {
+    & ._9r0rkG_trigger { transition:color 120ms ease,background-color 120ms ease; }
+  }
+  @container (width < 340px) {
+    & ._9r0rkG_triggerLabel { display:none; }
+    & ._9r0rkG_trigger:has(._9r0rkG_triggerLabel:not(:empty)) ._9r0rkG_triggerIcon { display:block; }
+  }
+  @container (width < 230px) {
+    & ._86kJGG_triggerLabel { display:none !important; }
+    & ${knownPermissionIcon}::after { mask-image:var(--minimalui-permission-glyph); }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (caret-animation: manual) {
+    ${capsule} [data-composer-input]:focus:not([data-composer-chip-selected]) {
+      caret-animation: manual;
+      caret-shape: bar;
+      animation: mui-caret-breathe 1.4s ease-in-out infinite;
+    }
+  }
+}
 /* Hide the host panel only while this composer has a mounted replacement. */
 [data-composer-seat]:has([data-minimalui-todo-owner]) [data-testid="todo-panel"]:not(.minimalui-todo-root) { display: none !important; }
-/* Task panel keeps the host look and gains an explicit dismiss control. */
-.minimalui-todo-row { display: flex; align-items: center; gap: 6px; }
-.minimalui-todo-row > .DXuOLW_header { flex: 1 1 auto; min-width: 0; width: auto; }
-.minimalui-todo-close { display: grid; place-items: center; flex: none; width: 24px; height: 24px;
-  padding: 0; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; cursor: pointer;
-  color: var(--dsw-alias-label-tertiary); }
-.minimalui-todo-close:hover,
-.minimalui-todo-close:focus-visible { background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary); }
-.minimalui-todo-close:focus-visible { outline: 1.5px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
-.minimalui-todo-close svg { width: 14px; height: 14px; }
-.minimalui-todo-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--dsw-alias-label-tertiary); }
-.minimalui-todo-dot[data-status="completed"] { background: var(--dsw-alias-state-success-primary); }
-.minimalui-todo-dot[data-status="in_progress"] { background: var(--dsw-alias-state-business-primary); }
+/* Keep the host dock width and align the ring with the transcript. */
+.DXuOLW_root.minimalui-todo-root { background:transparent; box-shadow:none; backdrop-filter:none;
+  border-radius:0; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; }
+.minimalui-todo-row { display:flex; align-items:center; padding:2px; }
+.minimalui-todo-toggle { display:flex; align-items:center; flex:1; min-width:0; gap:8px; height:28px;
+  font:inherit; color:inherit; text-align:start; background:none; border:0; padding:0; cursor:pointer; }
+.minimalui-todo-toggle:hover { color:var(--dsw-alias-label-primary); }
+.minimalui-todo-toggle:focus-visible { outline:1.5px solid var(--dsw-alias-state-business-primary); border-radius:4px; }
+.minimalui-todo-toggle svg { flex:none; }
+.minimalui-todo-ring { color:var(--dsw-alias-state-business-primary); }
+.minimalui-todo-count { font-variant-numeric:tabular-nums; font-size:12px; }
+.minimalui-todo-name { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.minimalui-todo-list { list-style:none; margin:0; padding:2px 2px 6px; max-height:min(30vh,180px); overflow:auto; }
+.minimalui-todo-list li { display:grid; grid-template-columns:16px minmax(0,1fr); gap:8px; padding:3px 0; overflow-wrap:anywhere; }
+.minimalui-todo-list [data-status=completed] { color:var(--dsw-alias-label-tertiary); }
+.minimalui-todo-list [data-status=in_progress] { color:var(--dsw-alias-label-primary); }
+.minimalui-todo-list svg { margin-top:2px; }
+.minimalui-todo-list [data-status=in_progress] svg { color:var(--dsw-alias-state-business-primary); }
+@media (prefers-reduced-motion:no-preference) {
+  .minimalui-todo-root[data-finished] { animation:mui-todo-fade 240ms ease 1.6s forwards; }
+  @keyframes mui-todo-fade { to { opacity:0; } }
+}
+/* Keep the native animated tail. The host remains the sole source of elapsed time. */
+[data-chat-running]:has(> .minimalui-todo-inline) {
+  display:grid; grid-template-columns:max-content minmax(0,1fr);
+  align-items:center; column-gap:8px; container-type:inline-size; align-self:stretch;
+}
+[data-chat-running]:has(> .minimalui-todo-inline) > [class*="_runningContent"] {
+  grid-area:1/1; white-space:nowrap; overflow:hidden;
+}
+.minimalui-todo-inline { display:contents; color:var(--dsw-alias-label-secondary); font-size:13px; line-height:20px; }
+.minimalui-todo-inline .minimalui-todo-row { grid-area:1/2; min-width:0; padding:4px 0 0; }
+[data-chat-running]:has(> .minimalui-todo-inline) > [class*="_runningContent"] > [class*="_runningText"] { display:none; }
+.minimalui-todo-inline .minimalui-todo-count, .minimalui-todo-time {
+  color:var(--dsw-alias-label-secondary); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap;
+}
+.minimalui-todo-inline .minimalui-todo-count { margin-inline-end:auto; flex:none; }
+.minimalui-todo-inline .minimalui-todo-name { flex:0 1 auto; font-size:13px; font-weight:400; }
+.minimalui-todo-inline .minimalui-todo-name[data-active] {
+  color:color-mix(in srgb,var(--dsw-alias-label-deep-diving,var(--dsw-alias-state-business-primary)) 76%,var(--dsw-alias-label-secondary));
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  .minimalui-todo-inline .minimalui-todo-name[data-active] > span {
+    background:linear-gradient(105deg,transparent 28%,color-mix(in srgb,currentColor 72%,var(--dsw-alias-label-primary)) 50%,transparent 72%) 100% 0 / 200% 100% no-repeat;
+    background-color:currentColor; background-clip:text; -webkit-text-fill-color:transparent;
+    animation:mui-task-light 2.2s ease-in-out infinite;
+  }
+  @keyframes mui-task-light { from {background-position:150% 0} 70%,to {background-position:-50% 0} }
+}
+.minimalui-todo-inline .minimalui-todo-list { grid-column:1/-1; margin:0; padding-top:6px; }
+@container (width < 245px) {
+  .minimalui-todo-inline .minimalui-todo-name { display:none; }
+}
 /* Edited-files card: header only by default, its own chevron reveals the rows. */
 [data-changed-files] { position: relative; border: 0; background: transparent; border-radius: 0; margin-top: 0; }
 [data-changed-files][data-minimal-ui-fold] { display: flex; flex-flow: row wrap; align-items: center; }
@@ -813,8 +959,38 @@ ${knownPermissionIcon}::after {
 .an3WzG_headerActions { gap: 4px; margin-left: 12px; }
 .an3WzG_headerActions .dscfja_label:has(> .dscfja_icon) {
   --minimalui-header-icon: ${presetMask};
-  width: 24px; padding: 0; justify-content: center; gap: 0; font-size: 0;
+  width: 32px; height: 32px; padding: 0; justify-content: center; gap: 0; font-size: 0;
   color: var(--dsw-alias-label-secondary); background: transparent;
+}
+.an3WzG_header [data-conversation-header-corner] { margin-left:2px; }
+.an3WzG_header .an3WzG_headerUtilities { gap:2px; }
+${titleControls} {
+  box-sizing:border-box; min-width:32px; height:32px; padding:0; border-radius:8px;
+  color:var(--dsw-alias-label-secondary); align-items:center; justify-content:center;
+}
+${titleControls}:not([data-running]) { width:32px; }
+${titleControls}:not(:disabled,[aria-disabled=true]):is(:hover,:focus-visible,[aria-expanded=true]) {
+  color:var(--dsw-alias-label-primary); background-color:var(--dsw-alias-interactive-bg-hover);
+}
+@media (prefers-reduced-motion:no-preference) {
+  ${titleControls} { transition:background-color 120ms ease,color 120ms ease; }
+}
+${titleControls}[data-session-panel-toggle] .bHt3XG_glyph:not([data-collapsed]) > * { padding-inline:6px; }
+${titleControls}[data-session-panel-toggle] .bHt3XG_glyph svg { --mui-glyph:${listMask}; }
+${titleControls}[data-context-menu-trigger] svg { --mui-glyph:${moreMask}; }
+${titleControls}[data-sidebar-right-expand] svg { --mui-glyph:${panelMask}; transform:none; scale:1; }
+${titleControls}[data-dockkit-split-button] svg { --mui-glyph:${splitMask}; }
+${titleControls}[data-sidebar-right-mode="fullscreen"] svg { --mui-glyph:${fullscreenMask}; }
+${titleControls}[data-sidebar-right-mode="push"] svg { --mui-glyph:${exitFullscreenMask}; }
+${titleControls}[data-sidebar-right-toggle] svg { --mui-glyph:${panelLeftMask}; transform:none; scale:1; }
+[data-dockkit-strip-chrome] { gap:2px; }
+${titleControls}:is([data-context-menu-trigger],[data-sidebar-right-expand]) svg,
+${titleControls}[data-session-panel-toggle] .bHt3XG_glyph svg,
+${titleControls}[data-dockkit-split-button] svg,
+${titleControls}[data-sidebar-right-mode] svg,
+${titleControls}[data-sidebar-right-toggle] svg {
+  width:20px; height:20px; background-color:currentColor; mask:var(--mui-glyph) center/contain no-repeat;
+  & > * { visibility:hidden; }
 }
 ${headerButton} {
   box-sizing: border-box; min-width: 28px; height: 28px; justify-content: center;
@@ -1116,7 +1292,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         messages: '消息', estimated: '上下文用量为估算值。',
         cacheNote: '命中率 = 缓存读取 ÷ 输入总量。', seconds: '秒',
         todoTitle: '任务', todoDone: '已完成', todoActive: '进行中', todoPending: '待处理',
-        todoClose: '关闭任务面板', todoStatusCompleted: '已完成',
+        todoStatusCompleted: '已完成',
         todoStatusInProgress: '进行中', todoStatusPending: '待处理',
         editLabel: '编辑这条输入',
         foldOpen: '展开文件列表', foldClose: '收起文件列表',
@@ -1134,7 +1310,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         messages: 'Messages', estimated: 'Context usage is estimated.',
         cacheNote: 'Hit rate = cache reads / total input.', seconds: 's',
         todoTitle: 'Tasks', todoDone: 'done', todoActive: 'active', todoPending: 'pending',
-        todoClose: 'Dismiss task panel', todoStatusCompleted: 'Completed',
+        todoStatusCompleted: 'Completed',
         todoStatusInProgress: 'In progress', todoStatusPending: 'Pending',
         editLabel: 'Edit this message',
         foldOpen: 'Show changed files', foldClose: 'Hide changed files',
@@ -1253,7 +1429,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           const anchor = button.current?.getBoundingClientRect();
           if (!anchor) return;
           const box = node.getBoundingClientRect();
-          const left = Math.max(12, Math.min(anchor.left, window.innerWidth - box.width - 12));
+          const left = Math.max(12, Math.min(anchor.right - box.width, window.innerWidth - box.width - 12));
           const top = Math.max(12, anchor.top - box.height - 8);
           setPosition((previous) => previous.left === left && previous.top === top
             ? previous : { left, top, visibility: 'visible' });
@@ -1307,60 +1483,96 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           tabIndex: -1, 'aria-label': t('group'),
         }, card) : null);
     }
-    // Reuses the host panel classes so the look is unchanged, and adds a real dismiss.
-    function TodoPanelWithDismiss({ useProjection, t }) {
+    function TodoPanel({ useProjection, t }) {
       const h = React.createElement;
       const todos = useProjection('todos') ?? [];
-      const [collapsed, setCollapsed] = React.useState(true);
-      const [dismissed, setDismissed] = React.useState(null);
-      // Identity is the task text: progress updates keep it closed, a new list reopens it.
-      const signature = todos.map((item) => item.content).join('\n');
+      const anchor = React.useRef(null);
+      const [target, setTarget] = React.useState(undefined);
+      const hasTasks = todos.length > 0;
+      React.useLayoutEffect(() => {
+        const scope = anchor.current?.closest('[data-conversation-session]');
+        if (!scope) { setTarget(undefined); return; }
+        const locate = () => {
+          const line = Array.from(scope.querySelectorAll('[data-chat-running]:not([data-holding],[aria-hidden=true])'))
+            .find(node => node.closest('[data-conversation-session]') === scope);
+          setTarget(line ?? null);
+        };
+        locate();
+        const observer = new MutationObserver(changes => {
+          if (changes.some(change => change.type === 'attributes' || [...change.addedNodes, ...change.removedNodes].some(node =>
+            node.nodeType === 1 && (node.matches('[data-chat-running]') || node.querySelector('[data-chat-running]'))))) locate();
+        });
+        observer.observe(scope, { subtree:true, childList:true, attributeFilter:['data-holding'] });
+        return () => observer.disconnect();
+      }, [hasTasks]);
       if (todos.length === 0) return null;
-      // Keep ownership while dismissed, so the host panel does not reappear until
-      // a new task list arrives. If this component is absent, no marker is mounted.
-      if (dismissed !== null && dismissed === signature) {
-        return h('span', { 'data-minimalui-todo-owner': '', hidden: true });
-      }
-      const done = todos.filter((item) => item.status === 'completed').length;
-      const active = todos.filter((item) => item.status === 'in_progress').length;
-      const pending = todos.length - done - active;
-      const progress = [
-        ...(done > 0 ? [`${done} ${t('todoDone')}`] : []),
-        ...(active > 0 ? [`${active} ${t('todoActive')}`] : []),
-        ...(pending > 0 ? [`${pending} ${t('todoPending')}`] : []),
-      ].join(' · ');
+      const panel = h(TodoProgress, { key: JSON.stringify(todos.map(item => item.content)), todos, t, target });
+      return h(React.Fragment, null, h('span', { ref:anchor, hidden:true, 'data-minimalui-todo-owner':'' }),
+        target ? require('react-dom').createPortal(panel, target) : target === null ? null : panel);
+    }
+    function TodoElapsed({ target }) {
+      const [elapsed, setElapsed] = React.useState('');
+      React.useLayoutEffect(() => {
+        const content = target.querySelector(':scope > [class*="_runningContent"]');
+        if (!content) return;
+        const update = () => {
+          const text = content.querySelector('[class*="_runningText"]')?.textContent ?? '';
+          setElapsed(text.match(/\d[^·…]*?(?=\s*(?:[·….]+\s*)?$)/u)?.[0].trim() ?? '');
+        };
+        update();
+        const observer = new MutationObserver(update);
+        observer.observe(content, {childList:true, characterData:true, subtree:true});
+        return () => observer.disconnect();
+      }, [target]);
+      return elapsed ? React.createElement('span', {className:'minimalui-todo-time'}, elapsed) : null;
+    }
+    function TodoProgress({ todos, t, target }) {
+      const h = React.createElement;
+      const inline = !!target;
+      const [expanded, setExpanded] = React.useState(false);
+      const collapsed = !expanded;
+      const done = todos.filter(item => item.status === 'completed').length;
+      const finished = done === todos.length;
+      const [expired, setExpired] = React.useState(finished);
+      React.useEffect(() => {
+        if (!finished) { setExpired(false); return; }
+        if (inline || expired || !collapsed) return;
+        const timer = setTimeout(() => setExpired(true), 1850);
+        return () => clearTimeout(timer);
+      }, [finished, expired, collapsed, inline]);
+      if (!inline && finished && expired) return null;
+      const current = todos.find(item => item.status === 'in_progress') ?? todos.find(item => item.status !== 'completed');
+      const name = finished ? t('todoStatusCompleted') : !inline && !collapsed ? t('todoTitle') : current.content;
+      const count = `${done}/${todos.length}`;
       const statusLabel = (status) => status === 'completed' ? t('todoStatusCompleted')
         : status === 'in_progress' ? t('todoStatusInProgress') : t('todoStatusPending');
       const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.6,
         strokeLinecap: 'round', strokeLinejoin: 'round' };
       return h('section', {
-        className: 'DXuOLW_root minimalui-todo-root', 'data-testid': 'todo-panel',
-        'data-minimalui-todo-owner': '', 'aria-label': t('todoTitle'),
-      }, h('div', { className: 'DXuOLW_body' },
+        className: inline ? 'minimalui-todo-root minimalui-todo-inline' : 'DXuOLW_root minimalui-todo-root', 'data-testid': 'todo-panel',
+        'data-minimalui-todo-owner': '', 'aria-label': t('todoTitle'), 'data-finished': !inline && finished && collapsed || undefined,
+      },
         h('div', { className: 'minimalui-todo-row' },
           h('button', {
-            type: 'button', className: 'DXuOLW_header', 'aria-expanded': !collapsed,
-            onClick: () => setCollapsed((value) => !value),
+            type: 'button', className: 'minimalui-todo-toggle', 'aria-expanded': !collapsed,
+            'aria-label': `${t('todoTitle')} ${count} ${t('todoStatusCompleted')}${current ? ' · ' + current.content : ''}`,
+            onClick: () => setExpanded(value => !value),
           },
-            h('span', { className: 'DXuOLW_lead', 'aria-hidden': true },
-              h('svg', { viewBox: '0 0 16 16', width: 16, height: 16, ...stroke },
-                h('path', { d: 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11' }),
-                h('path', { d: 'M4 4.5l.9.9L6.6 3.7M4 8l.9.9 1.7-1.7M4 11.5l.9.9 1.7-1.7' }))),
-            h('span', { className: 'DXuOLW_title' }, t('todoTitle')),
-            h('span', { className: 'DXuOLW_progress' }, progress),
-            h('span', { className: 'DXuOLW_chevron', 'aria-hidden': true },
-              h('svg', { viewBox: '0 0 16 16', width: 16, height: 16, ...stroke },
-                h('path', { d: collapsed ? 'M4 10l4-4 4 4' : 'M4 6l4 4 4-4' })))),
-          h('button', {
-            type: 'button', className: 'minimalui-todo-close', 'aria-label': t('todoClose'),
-            onClick: () => setDismissed(signature),
-          }, h('svg', { viewBox: '0 0 16 16', ...stroke }, h('path', { d: 'M4 4l8 8M12 4l-8 8' })))),
-        !collapsed && h('ul', { className: 'DXuOLW_list' }, todos.map((item) => h('li', {
-          key: item.content, className: 'DXuOLW_item', 'data-status': item.status,
+            !inline && h('svg', { viewBox:'0 0 16 16', width:16, height:16, 'aria-hidden':true, ...stroke },
+              h('circle', { cx:8, cy:8, r:6, opacity:.28 }),
+              done > 0 && h('circle', { className:'minimalui-todo-ring', cx:8, cy:8, r:6, pathLength:100,
+                strokeDasharray:`${100 * done / todos.length} 100`, transform:'rotate(-90 8 8)' })),
+            h('span', { className:'minimalui-todo-name', 'data-active':current?.status === 'in_progress' || undefined }, h('span', null, name)),
+            !inline && h('span', { 'aria-hidden':true }, '·'),
+            h('span', { className:'minimalui-todo-count' }, count),
+            inline && h(TodoElapsed, { target }))),
+        !collapsed && h('ul', { className: 'minimalui-todo-list' }, todos.map((item, index) => h('li', {
+          key: index, 'data-status': item.status,
         },
-          h('span', { className: 'DXuOLW_glyph', role: 'img', 'aria-label': statusLabel(item.status) },
-            h('span', { className: 'minimalui-todo-dot', 'data-status': item.status })),
-          h('span', { className: 'DXuOLW_content' }, item.content))))));
+          h('svg', { viewBox:'0 0 16 16', width:16, height:16, role:'img', 'aria-label':statusLabel(item.status), ...stroke },
+            item.status === 'completed' ? h('path', { d:'M3 8l3.2 3.2L13 4.8' })
+              : h('circle', { cx:8, cy:8, r:4, fill:item.status === 'in_progress' ? 'currentColor' : 'none' })),
+          h('span', null, item.content)))));
     }
     // The host has no slot inside a user message's action row, so the affordance is
     // injected beside the copy button of the last message, and only when that turn
@@ -1920,63 +2132,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         onClick: () => setTheme(dark ? 'light' : 'dark'),
       }, dark ? themeGlyphs().sun : themeGlyphs().moon);
     }
-    // Guide fold: the shipped guide draws one card per page kind, and every plugin outside the
-    // shipped @deepseek-ai set adds a door of its own, so the column fills with tools a given
-    // user may never open. Their pages stay registered; only the always-on card goes away, and
-    // the same rows reappear at the top of the More tools menu, one click from the same place.
-    //
-    // Switched off on request: every card stays in the guide stack and the More tools menu gets
-    // no collected rows, so the host's own list is shown untouched. The machinery below is kept
-    // whole; flipping this one flag brings the fold back.
-    const GUIDE_FOLD_ENABLED = false;
-    const foldedKinds = new Set();
-    let foldedStyle = null;
-    function refreshFoldedKinds(registry) {
-      // A folded card must have a working menu row. Keep all original cards visible
-      // when the host no longer exposes the menu component used by this plugin.
-      const menuItem = ensureHostIcons()?.MenuItemButton;
-      const entries = typeof menuItem === 'function' && typeof registry?.guide === 'function'
-        ? registry.guide() : [];
-      const kinds = new Set();
-      for (const entry of entries) {
-        const provider = String(entry?.providerId ?? '');
-        const kind = String(entry?.kind ?? '').trim();
-        // The shipped guide always keeps the files card and drops it from the More menu rows,
-        // so folding it would erase it: better-sidebar re-registers files under a third-party id.
-        if (kind === '' || kind === 'files' || provider.startsWith('@deepseek-ai/')) continue;
-        kinds.add(kind);
-      }
-      const changed = kinds.size !== foldedKinds.size || [...kinds].some((kind) => !foldedKinds.has(kind));
-      foldedKinds.clear();
-      for (const kind of kinds) foldedKinds.add(kind);
-      if (!changed || typeof document === 'undefined') return;
-      if (foldedStyle === null) {
-        foldedStyle = document.createElement('style');
-        foldedStyle.dataset.minimalUiGuideFold = '';
-        document.head.appendChild(foldedStyle);
-      }
-      // The cell wrapper carries the flex gap as well, so hide it rather than the button.
-      foldedStyle.textContent = foldedKinds.size === 0 ? '' : `${[...foldedKinds]
-        .map((kind) => `.p2k40q_entryCell:has([data-sidebar-right-guide-entry="${kind}"])`)
-        .join(',')}{ display: none !important; }`;
-    }
-    // The More menu hands over the registry list, the open action and the dismiss action; a row
-    // here is the folded card's only remaining door, so it opens the page exactly like the card.
-    function FoldedGuideRows({ entries, onOpen, onDismiss }) {
-      const icons = ensureHostIcons();
-      const Row = icons && icons.MenuItemButton;
-      const rows = Array.isArray(entries)
-        ? entries.filter((entry) => foldedKinds.has(String(entry.id).split(':')[0]))
-        : [];
-      if (rows.length === 0 || typeof Row !== 'function') return null;
-      return React.createElement(React.Fragment, null, rows.map((entry) => React.createElement(Row, {
-        key: entry.id,
-        onSelect: () => {
-          if (typeof onDismiss === 'function') onDismiss();
-          if (typeof onOpen === 'function') onOpen(entry.id);
-        },
-      }, entry.label)));
-    }
     // The shipped settings dialog is a fixed, flex-centred panel, so it cannot be moved.
     // This adds a window-style drag: grab the top strip (title + header row) and the panel
     // follows the pointer, clamped inside the viewport so the title bar stays reachable.
@@ -2083,6 +2238,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
     function installCaretQuiet(doc) {
       const EDITOR = '[data-composer-input]';
       const CARD = '.GRgSLq_card';
+      const isCapsule = card => card?.matches?.(capsule);
       // Editors the user has deliberately engaged (clicked the bar or focused by keyboard).
       // The host autofocuses the editor on mount; without this, an empty box could never
       // stay folded, so autofocus is ignored and the first real gesture turns it on.
@@ -2249,6 +2405,11 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         const card = editor.closest?.(CARD);
         if (!card) return;
         observeStack(card);
+        if (isCapsule(card)) {
+          card.removeAttribute('data-minimalui-collapsed');
+          card.removeAttribute('data-minimalui-engaged');
+          return;
+        }
         // Written before the early return below so a card that keeps its fold state still
         // gets the marker recomputed: the caret stays hidden until the user really engages.
         card.toggleAttribute('data-minimalui-engaged', engaged.has(editor));
@@ -2275,7 +2436,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       };
       const onFocusIn = (event) => {
         const editor = event.target?.closest?.(EDITOR);
-        if (!editor) return;
+        if (!editor || isCapsule(editor.closest(CARD))) return;
         if (!engaged.has(editor) && (editor.textContent ?? '').trim().length === 0 && !lastInputWasKeyboard) {
           if (lastPointerWasControl && lastPointerWithinComposer) {
             // Control click (e.g. the + menu): keep the host's focus, stay folded.
@@ -2301,7 +2462,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       const focusTimers = new Set();
       const onFocusOut = (event) => {
         const editor = event.target?.closest?.(EDITOR);
-        if (!editor) return;
+        if (!editor || isCapsule(editor.closest(CARD))) return;
         // Defer: a pointerdown that re-focuses this editor must not flash it closed.
         const timer = setTimeout(() => {
           focusTimers.delete(timer);
@@ -2333,6 +2494,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         if (target.closest(POPOVER) || target.closest(INTERACTIVE) || target.closest('.minimalui-stats')) return;
         const card = target.closest(CARD);
         if (card) {
+          if (isCapsule(card)) return;
           const editor = card.querySelector(EDITOR);
           if (!editor) return;
           if (card.hasAttribute('data-minimalui-collapsed')) {
@@ -2354,7 +2516,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         // an active conversation. Scope by the same active-phase check as activeSeatOf so a
         // hero/start-page composer or another pane's editor is left alone.
         doc.querySelectorAll(CARD).forEach((c) => {
-          if (!activeSeatOf(c)) return;
+          if (!activeSeatOf(c) || isCapsule(c)) return;
           if (c.hasAttribute('data-minimalui-collapsed')) return;
           const ed = c.querySelector(EDITOR);
           if (ed && (ed.textContent ?? '').trim().length === 0) {
@@ -2415,6 +2577,13 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       const observer = new MutationObserver((records) => {
         for (const record of records) {
           const target = record.target;
+          // A start-page editor can survive the transition to an active chat.
+          if (record.type === 'attributes') {
+            if (target.matches('.an3WzG_root, .an3WzG_body, [data-composer-seat]')) {
+              target.querySelectorAll(EDITOR).forEach(sync);
+            }
+            continue;
+          }
           const owner = target?.nodeType === 1 ? target.closest?.(EDITOR) : target?.parentElement?.closest?.(EDITOR);
           if (owner) { sync(owner); continue; }
           for (const added of record.addedNodes ?? []) {
@@ -2424,7 +2593,8 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           }
         }
       });
-      observer.observe(doc.body, { childList: true, subtree: true });
+      observer.observe(doc.body, { childList: true, subtree: true, attributes:true,
+        attributeFilter:['data-phase','data-content-phase','data-ann-expanded-composer','data-ann-minimized-composer'] });
       doc.addEventListener('input', onInput, true);
       doc.addEventListener('focusin', onFocusIn, true);
       doc.addEventListener('focusout', onFocusOut, true);
@@ -2740,11 +2910,13 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       if (!registry || !win.Highlight) return;
       const reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
       const style = doc.createElement('style');
-      const steps = 9;
+      const steps = 24, settle = 180;
       style.textContent = Array.from({length:steps}, (_,i) => {
-        const rest = (1-i/steps)**2;
-        const ink = `color-mix(in srgb,var(--dsw-alias-label-primary,CanvasText) ${100-58*rest}%,transparent)`;
-        return `[data-composer-input]::highlight(mui-type-${i}) {color:transparent;text-shadow:0 ${2*rest}px 0 ${ink}}\n` +
+        const t = i / (steps - 1);
+        const fade = 1 - (1 - t) ** 3;
+        const rest = 1 - fade;
+        const ink = `color-mix(in srgb,var(--dsw-alias-label-primary,CanvasText) ${Math.round(100*fade)}%,transparent)`;
+        return `[data-composer-input]::highlight(mui-type-${i}) {color:transparent;text-shadow:0 ${(1.5*rest).toFixed(2)}px ${(0.6*rest*rest).toFixed(2)}px ${ink}}\n` +
           `[data-composer-input]::highlight(mui-paste-${i}) {color:${ink}}`;
       }).join('\n');
   doc.head.appendChild(style);
@@ -2767,8 +2939,9 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       const paint = now => {
         frame=0;
         for (const entry of live) {
-          const step=Math.floor(Math.max(0,now-entry.start)*steps/130);
-          if (step>=steps || entry.range.collapsed || !entry.editor.isConnected) { drop(entry); continue; }
+          const progress=Math.max(0,now-entry.start)/settle;
+          if (progress>=1 || entry.range.collapsed || !entry.editor.isConnected) { drop(entry); continue; }
+          const step=Math.min(steps-1,Math.floor(progress*steps));
           const key=entry.prefix+step;
           if (entry.key===key) continue;
           const old=registry.get(entry.key);
@@ -2784,6 +2957,12 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         const selection=win.getSelection();
         if (!selection?.isCollapsed || !selection.rangeCount || !editor.contains(selection.anchorNode)) return;
         return selection.getRangeAt(0).cloneRange();
+      };
+      const wakeCaret = editor => {
+        if (reduce.matches) return;
+        for (const animation of editor.getAnimations?.() ?? []) {
+          if (animation.animationName === 'mui-caret-breathe') animation.currentTime = 0;
+        }
       };
       const show = (editor,text,paste=false) => {
         if (reduce.matches || composing || doc.activeElement!==editor) return;
@@ -2814,6 +2993,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       const handle = event => {
         const editor=event.target.closest?.('[data-composer-input][contenteditable=true]');
         if (!editor) return;
+        if (event.type==='input' || event.type==='beforeinput' || event.type==='compositionend') wakeCaret(editor);
         if (event.type==='focusout') { composing=null; clear(); return; }
         if (event.type==='compositionstart') { composing=editor; clear(); return; }
         if (event.type==='compositionend') {
@@ -3126,6 +3306,8 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           ${content} [data-disclosure-row] { transition:color 140ms ease; }
           ${content} :is([data-state="running"],[data-state="preparing"]) [data-mui-process-action]:not([aria-expanded=true],:hover,:focus-within)::after {
             background:linear-gradient(105deg,var(--dsw-alias-label-secondary) 25%,var(--dsw-alias-label-shimmer,var(--dsw-alias-label-primary)) 45% 55%,var(--dsw-alias-label-secondary) 75%) 100% 0 / 200% 100% no-repeat;
+            /* Keep the glyphs painted when the sweep moves beyond either edge. */
+            background-color:var(--dsw-alias-label-secondary);
             background-clip:text; color:transparent;
             animation:mui-process-sweep 1.5s steps(48,end) .3s infinite both;
           }
@@ -3408,13 +3590,16 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           background:transparent; border:0; border-radius:8px; cursor:pointer; font:inherit;
           font-size:13px; line-height:18px; -webkit-app-region:no-drag;
         }
-        [data-mui-views] .mui-view-picker span { white-space:nowrap; max-width:96px; overflow:hidden; text-overflow:ellipsis; }
-        [data-mui-views] .mui-view-picker span:empty { display:none; }
+        [data-mui-views] .an3WzG_crumbCurrent.mui-view-picker {
+          display:inline-block; min-width:0; flex:0 1 auto; padding:4px 8px; box-sizing:border-box;
+          color:var(--dsw-alias-label-primary); font-size:14px; font-weight:500; line-height:20px;
+        }
+        [data-mui-views] .mui-view-caption { color:var(--dsw-alias-label-secondary); font-size:12px; white-space:nowrap; max-width:96px; overflow:hidden; text-overflow:ellipsis; }
+        [data-mui-views] .mui-view-caption:empty { display:none; }
         [data-mui-views] .mui-view-picker:is(:hover, :focus-visible, [aria-expanded=true]) {
           color:var(--dsw-alias-label-primary); background:var(--dsw-alias-interactive-bg-hover);
         }
-        [data-mui-views] .mui-view-picker[aria-expanded=true] svg { rotate:180deg; }
-        @container (width < 420px) { [data-mui-views] .mui-view-picker span { display:none; } }
+        @container (width < 420px) { [data-mui-views] .mui-view-caption { display:none; } }
         [data-mui-views] .an3WzG_tabs {
           position:relative; z-index:5; height:0; min-height:0; gap:0; margin:0; padding:0; overflow:visible;
           flex-flow:column nowrap; align-items:flex-start; visibility:hidden; pointer-events:none;
@@ -3438,12 +3623,18 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         }
         [data-mui-views] .an3WzG_tabs .an3WzG_tabLabel { max-width:100%; min-width:0; }
         [data-mui-views] .an3WzG_tabs .an3WzG_tab::after { content:none; }
+        [data-mui-views] .an3WzG_headerActions .dscfja_label { display:none; }
+        [data-mui-views] .an3WzG_tabs .an3WzG_tab[data-mui-mode]::after {
+          content:'— ' attr(data-mui-mode); position:static; display:block; background:none;
+          width:auto; height:auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+          color:var(--dsw-alias-label-secondary);
+          font-size:12px; font-weight:400; line-height:20px;
+        }
         [data-mui-views] .an3WzG_tabs .an3WzG_viewsMore::after { content:attr(aria-label); }
         [data-mui-views] .an3WzG_tabs :is(.an3WzG_tab[aria-selected=true], .an3WzG_viewsMoreActive) { color:var(--dsw-alias-state-business-primary); font-weight:600; }
         [data-mui-views] .an3WzG_tabs button:is(:hover,:focus-visible,[aria-expanded=true]) { background:var(--dsw-alias-interactive-bg-hover); }
         [data-mui-views] :is(.mui-view-picker, .an3WzG_tabs button):focus-visible { outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary)); outline-offset:-2px; }
         @media (prefers-reduced-motion:no-preference) {
-          [data-mui-views] .mui-view-picker svg { transition:rotate 150ms ease; }
           [data-mui-views] .mui-view-picker { transition:background-color 120ms ease; }
         }
       `;
@@ -3474,16 +3665,29 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         const target = backwards ? rows.at(-1) : rows.find(el => el.matches('[aria-selected=true],.an3WzG_viewsMoreActive')) || rows[0];
         target?.focus({preventScroll:true});
       };
+      const syncMode = entry => {
+        const chat = entry.row.querySelector(tabSelector);
+        if (entry.chat !== chat) entry.chat?.removeAttribute('data-mui-mode');
+        entry.chat = chat;
+        if (!chat) return;
+        const name = entry.header.querySelector('.an3WzG_headerActions .dscfja_label')?.textContent.trim();
+        if (!name) { chat.removeAttribute('data-mui-mode'); return; }
+        const zh = /[\u3400-\u9fff]/.test(chat.textContent) || doc.documentElement.lang.startsWith('zh');
+        const mode = zh && !name.endsWith('模式') ? `${name}模式` : name;
+        if (chat.dataset.muiMode !== mode) chat.dataset.muiMode = mode;
+      };
       const sync = entry => {
+        syncMode(entry);
         const active = entry.row.querySelector(`${tabSelector}[aria-selected=true]`);
         const more = entry.row.querySelector(moreSelector);
         const zh = (doc.documentElement.lang || win.navigator.language).toLowerCase().startsWith('zh') || /[\u3400-\u9fff]/.test(entry.row.textContent);
         const label = active?.textContent.trim() || more?.getAttribute('aria-label') || '';
         const title = `${zh ? '切换视图' : 'Switch view'}${label ? ` · ${label}` : ''}`;
         entry.button.title = title;
-        entry.button.setAttribute('aria-label', title);
+        entry.button.setAttribute('aria-label', entry.native ? `${entry.button.textContent} · ${title}` : title);
         const shown = active && active === entry.row.querySelector(tabSelector) ? '' : label;
-        if (entry.label.textContent !== shown) entry.label.textContent = shown;
+        const caption = entry.native ? shown : label || (zh ? '视图' : 'Views');
+        if (entry.label.textContent !== caption) entry.label.textContent = caption;
         if (current === entry && entry.selected !== active) close(true);
         entry.selected = active;
         if (current === entry) place(entry);
@@ -3492,7 +3696,17 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         if (current === entry) close();
         entry.observer.disconnect();
         entry.resize?.disconnect();
-        entry.button.remove();
+        entry.chat?.removeAttribute('data-mui-mode');
+        entry.button.removeEventListener('click',entry.click);
+        entry.button.removeEventListener('keydown',entry.key);
+        if (entry.native) {
+          entry.button.classList.remove('mui-view-picker');
+          for (const [key,value] of entry.saved) {
+            if (value === null) entry.button.removeAttribute(key);
+            else entry.button.setAttribute(key,value);
+          }
+        }
+        entry.label.remove();
         entry.header.removeAttribute('data-mui-views');
         entry.row.style.removeProperty('--mui-view-left');
         mounted.delete(entry.header);
@@ -3502,29 +3716,40 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         const cluster = header.querySelector('.an3WzG_titleCluster');
         const crumbs = cluster?.querySelector('.an3WzG_crumbs');
         const old = mounted.get(header);
-        if (old && old.row === row && old.button.parentNode === cluster && header.isConnected && row.querySelector(tabSelector)) return;
+        const native = crumbs?.querySelector('span.an3WzG_crumbCurrent');
+        if (old && old.row === row && old.native === native && old.label.parentNode === cluster && header.isConnected && row.querySelector(tabSelector)) { syncMode(old); return; }
         if (old) remove(old);
         if (!header.isConnected || !row?.querySelector(tabSelector) || !crumbs || crumbs.parentElement !== cluster) return;
-        const button = doc.createElement('button');
-        button.className = 'mui-view-picker';
-        button.type = 'button';
+        const button = native || doc.createElement('button');
+        const saved = ['title','role','tabindex','aria-label','aria-expanded'].map(k=>[k,button.getAttribute(k)]);
+        button.classList.add('mui-view-picker');
+        if (native) { button.setAttribute('role','button'); button.tabIndex=0; }
+        else button.type = 'button';
         button.setAttribute('aria-expanded','false');
-        button.innerHTML = '<span></span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-        const entry = {header, row, button, label:button.firstElementChild};
-        button.onclick = () => current === entry ? close(true) : open(entry);
-        button.onkeydown = event => {
+        const label = native ? doc.createElement('span') : button;
+        if (native) label.className='mui-view-caption';
+        const entry = {header,row,button,label,native,saved};
+        entry.click = () => current === entry ? close(true) : open(entry);
+        entry.key = event => {
+          if (native && (event.key==='Enter' || event.key===' ')) {
+            event.preventDefault(); event.stopPropagation(); if (!event.repeat) entry.click(); return;
+          }
           if (!['ArrowDown','ArrowUp'].includes(event.key)) return;
           event.preventDefault();
           open(entry, event.key === 'ArrowUp');
         };
+        button.addEventListener('click',entry.click);
+        button.addEventListener('keydown',entry.key);
         entry.observer = new win.MutationObserver(() => sync(entry));
+        entry.observer.observe(header,{subtree:true,characterData:true});
+        if (native) entry.observer.observe(native,{childList:true,characterData:true,subtree:true});
         entry.observer.observe(row, {subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-selected','aria-label']});
         if (win.ResizeObserver) {
           entry.resize = new win.ResizeObserver(() => { if (current === entry) place(entry); });
           entry.resize.observe(header);
         }
         mounted.set(header,entry);
-        crumbs.after(button);
+        crumbs.after(label);
         header.dataset.muiViews = 'closed';
         sync(entry);
       };
@@ -4094,49 +4319,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
             if (typeof release === 'function') release();
           };
         });
-        // Third-party guide cards fold into More tools. The registry only exists once
-        // ui-sidebar-right applied, so probe for the service instead of declaring a hard inject
-        // that would hold the whole plugin back; a late registry still lands on a later try.
-        // Skipped while GUIDE_FOLD_ENABLED is false: no probe, no injected hiding style.
-        ctx.effect(() => {
-          if (!GUIDE_FOLD_ENABLED) return;
-          let timer = 0;
-          let tries = 0;
-          let release = null;
-          const adopt = (registry) => {
-            refreshFoldedKinds(registry);
-            if (release === null && typeof registry?.subscribe === 'function') {
-              release = registry.subscribe(() => refreshFoldedKinds(registry));
-            }
-          };
-          const find = () => {
-            timer = 0;
-            bootMark('step:4-guide-registry');
-            const registry = peekService(ctx, 'sidebarRightTabs');
-            if (!registry) {
-              if (++tries < 50) timer = setTimeout(find, 200);
-              return;
-            }
-            adopt(registry);
-          };
-          find();
-          return () => {
-            if (timer) clearTimeout(timer);
-            if (typeof release === 'function') release();
-            if (foldedStyle !== null) foldedStyle.remove();
-            foldedStyle = null;
-            foldedKinds.clear();
-          };
-        });
-        // Renders no rows of its own while nothing is folded, so the shipped rows stay first.
-        // Registered only while the fold is on; with it off the menu keeps the host's own rows.
-        bootMark('step:5-guide-cell');
-        if (GUIDE_FOLD_ENABLED) {
-          ctx.slots.inject('sidebar.right.tab.guide.actions', () => ctx.slots.register({
-            name: 'sidebar.right.tab.guide.actions', id: 'local-minimal-ui-guide-fold', order: -10,
-          }, FoldedGuideRows));
-        }
-        bootMark('step:6-footer-cell');
+        bootMark('step:4-footer-cell');
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action', id: 'local-minimal-ui-theme-toggle', order: 10,
           locale: statsNamespace,
@@ -4147,21 +4330,21 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
             },
           }),
         }, ThemeToggle));
-        bootMark('step:7-overlay-cell');
+        bootMark('step:5-overlay-cell');
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay', id: 'local-minimal-ui', order: -100, locale: statsNamespace,
         }, NavigationUI));
-        bootMark('step:8-stats-cell');
-        ctx.slots.inject('conversation.input.left', () => ctx.slots.register({
-          name: 'conversation.input.left', id: 'local-minimal-ui-stats', order: -10,
+        bootMark('step:6-stats-cell');
+        ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+          name: 'conversation.input.right', id: 'local-minimal-ui-stats', order: 100,
           locale: statsNamespace,
         }, StatsToolbar));
         // Its own cell: a shipped id is not replaceable from another plugin.
-        bootMark('step:9-dock-cells');
+        bootMark('step:7-dock-cells');
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
           name: 'conversation.input.dock', id: 'local-minimal-ui-todo', order: 0,
           locale: statsNamespace,
-        }, TodoPanelWithDismiss));
+        }, TodoPanel));
         // Renders nothing: it only adds the affordance inside the target message row.
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
           name: 'conversation.input.dock', id: 'local-minimal-ui-edit', order: 6,
@@ -4184,7 +4367,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           let disposeSlot = null;
           const find = () => {
             timer = 0;
-            bootMark('step:10-input-probe');
+            bootMark('step:8-input-probe');
             const inputTriggers = peekService(ctx, 'inputTriggers');
             const sessions = peekService(ctx, 'sessions');
             if (inputTriggers === void 0 || sessions === void 0) {

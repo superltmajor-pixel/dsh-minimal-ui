@@ -100,10 +100,10 @@ plugin.apply(ctx);
 
 assert.ok(registered.includes('shell.overlay'), 'overlay style cell must register');
 assert.ok(registered.includes('sidebar.footer.action#local-minimal-ui-theme-toggle'), 'theme cell must register');
-// The guide fold is switched off on request: no registry probe, no menu cell, no hiding style.
-assert.match(source, /const GUIDE_FOLD_ENABLED = false;/, 'guide fold must stay switched off');
-assert.ok(!registered.includes('sidebar.right.tab.guide.actions#local-minimal-ui-guide-fold'), 'fold cell must stay unregistered while switched off');
-assert.ok(registered.includes('conversation.input.left#local-minimal-ui-stats'), 'stats cell must register');
+// The guide fold experiment is gone: no registry probe, no menu cell, no hiding style.
+assert.doesNotMatch(source, /GUIDE_FOLD_ENABLED|foldedKinds|guide-fold/, 'guide fold code must stay removed');
+assert.ok(!registered.includes('sidebar.right.tab.guide.actions#local-minimal-ui-guide-fold'), 'fold cell must stay unregistered');
+assert.ok(registered.includes('conversation.input.right#local-minimal-ui-stats'), 'stats cell must register');
 
 // Missing optional services must schedule probes, not throw, and must stay bounded.
 assert.ok(timers.length >= 2, 'theme and composer probes should be scheduled');
