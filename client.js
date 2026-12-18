@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-minimal-ui',
   factory(require) {
-    const pluginVersion = '0.11.16';
+    const pluginVersion = '0.11.17';
     // Keep initialization failures visible without logging ordinary renders or activations.
     const bootMark = (tag, extra) => {
       try {
@@ -1686,10 +1686,13 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
     // The shipped edited-files card only folds beyond four rows. This starts as the
     // header alone and reuses the host's own expand state so every row can be reached.
     function ChangesFold({ t }) {
+      const anchor = React.useRef(null);
       const latest = React.useRef({ t });
       latest.current = { t };
       const resync = React.useRef(null);
       React.useEffect(() => {
+        const root = anchor.current?.closest('[data-conversation-session]');
+        if (!root) return undefined;
         let pending = 0;
         function label(open) { return latest.current.t(open ? 'foldClose' : 'foldOpen'); }
         function build(card) {
@@ -1722,7 +1725,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         }
         function sync() {
           pending = 0;
-          for (const card of document.querySelectorAll('[data-changed-files]')) {
+          for (const card of root.querySelectorAll('[data-changed-files]')) {
             // A single-file card has no rows to fold.
             const list = card.querySelector(':scope > .HOHHba_list');
             const control = card.querySelector(':scope > .minimalui-changes-toggle');
@@ -1742,21 +1745,25 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           if (records.some((record) => [...record.addedNodes, ...record.removedNodes]
             .some((node) => node.nodeType === 1))) schedule();
         });
-        observer.observe(document.body, { childList: true, subtree: true });
+        observer.observe(root, { childList: true, subtree: true });
         resync.current = sync;
         sync();
         return () => {
           observer.disconnect();
           if (pending) cancelAnimationFrame(pending);
           resync.current = null;
-          for (const button of document.querySelectorAll('.minimalui-changes-toggle')) {
+          for (const button of root.querySelectorAll('.minimalui-changes-toggle')) {
             button.parentElement?.removeAttribute('data-minimal-ui-fold');
             button.remove();
           }
         };
       }, []);
       React.useEffect(() => { resync.current?.(); }, [t]);
-      return null;
+      return React.createElement('span', {
+        ref: anchor,
+        hidden: true,
+        'data-minimal-ui-changes-anchor': '',
+      });
     }
     // Preserve the host's localized text, accessible names, tooltips and menu triggers.
     // Measure neither words nor digits: a translated count can occur anywhere in the label.
@@ -2144,6 +2151,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       const INTERACTIVE = 'button, a, input, textarea, select, [role="button"], [contenteditable="true"]';
       const TOP_STRIP = 56; // the 54px header row plus a little slack
       const MARGIN = 8;
+      const win = doc.defaultView ?? window;
       let drag = null;
       const stored = (panel, key) => {
         const value = Number.parseFloat(panel.dataset[key] ?? '0');
@@ -2151,8 +2159,50 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       };
       const fullScreen = (panel) => {
         const rect = panel.getBoundingClientRect();
-        return rect.width >= window.innerWidth - 2 && rect.height >= window.innerHeight - 2;
+        return rect.width >= win.innerWidth - 2 && rect.height >= win.innerHeight - 2;
       };
+      const place = (panel, x, y) => {
+        panel.dataset.minimalUiDragX = String(x);
+        panel.dataset.minimalUiDragY = String(y);
+        panel.style.setProperty('--minimalui-settings-x', x + 'px');
+        panel.style.setProperty('--minimalui-settings-y', y + 'px');
+      };
+      // Keep a dragged panel reachable after the window or the panel changes size.
+      // The host's flex centring may also move its untransformed origin, so measure
+      // the rendered box and adjust the stored offset relative to where it is now.
+      const refit = (panel) => {
+        if (!panel?.isConnected) return;
+        if (panel.dataset.minimalUiDragX === undefined && panel.dataset.minimalUiDragY === undefined) return;
+        const rect = panel.getBoundingClientRect();
+        if (fullScreen(panel)) { place(panel, 0, 0); return; }
+        const baseX = stored(panel, 'minimalUiDragX');
+        const baseY = stored(panel, 'minimalUiDragY');
+        let x = baseX, y = baseY;
+        const dxLeft = MARGIN - rect.left;
+        const dxRight = win.innerWidth - MARGIN - rect.right;
+        const fitsX = rect.width <= win.innerWidth - 2 * MARGIN;
+        if (dxLeft > 0) x += dxLeft;
+        else if (dxRight < 0 && fitsX) x += dxRight;
+        const dyTop = MARGIN - rect.top;
+        const dyBottom = win.innerHeight - MARGIN - rect.bottom;
+        const fitsY = rect.height <= win.innerHeight - 2 * MARGIN;
+        if (dyTop > 0) y += dyTop;
+        else if (dyBottom < 0 && fitsY) y += dyBottom;
+        x = Math.round(x);
+        y = Math.round(y);
+        if (x !== baseX || y !== baseY) place(panel, x, y);
+      };
+      const onResize = () => {
+        if (drag) return;
+        doc.querySelectorAll(SELECTOR).forEach(refit);
+      };
+      let sizeObserver = null;
+      if (typeof win.ResizeObserver === 'function') {
+        sizeObserver = new win.ResizeObserver((entries) => {
+          if (drag) return;
+          for (const entry of entries) refit(entry.target);
+        });
+      }
       const onDown = (event) => {
         if (event.button !== 0 || event.defaultPrevented) return;
         const panel = event.target?.closest?.(SELECTOR);
@@ -2164,6 +2214,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         if (event.clientY - rect.top > TOP_STRIP) return;
         const baseX = stored(panel, 'minimalUiDragX');
         const baseY = stored(panel, 'minimalUiDragY');
+        sizeObserver?.observe(panel);
         drag = {
           panel, id: event.pointerId,
           startX: event.clientX, startY: event.clientY, baseX, baseY,
@@ -2185,15 +2236,12 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
         drag.moved = true;
         const minX = MARGIN - drag.left;
-        const maxX = window.innerWidth - MARGIN - drag.width - drag.left;
+        const maxX = Math.max(minX, win.innerWidth - MARGIN - drag.width - drag.left);
         const minY = MARGIN - drag.top;
-        const maxY = window.innerHeight - MARGIN - drag.height - drag.top;
+        const maxY = Math.max(minY, win.innerHeight - MARGIN - drag.height - drag.top);
         const x = Math.round(Math.min(maxX, Math.max(minX, drag.baseX + dx)));
         const y = Math.round(Math.min(maxY, Math.max(minY, drag.baseY + dy)));
-        drag.panel.dataset.minimalUiDragX = String(x);
-        drag.panel.dataset.minimalUiDragY = String(y);
-        drag.panel.style.setProperty('--minimalui-settings-x', x + 'px');
-        drag.panel.style.setProperty('--minimalui-settings-y', y + 'px');
+        place(drag.panel, x, y);
       };
       const stop = (event) => {
         if (!drag || (event && event.pointerId !== drag.id)) return;
@@ -2202,14 +2250,18 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         drag = null;
         panel.classList.remove('minimalui-settings-dragging');
         try { panel.releasePointerCapture(id); } catch (error) {}
+        refit(panel);
       };
       doc.addEventListener('pointerdown', onDown, true);
       doc.addEventListener('pointermove', onMove, true);
       doc.addEventListener('pointerup', stop, true);
       doc.addEventListener('pointercancel', stop, true);
       doc.addEventListener('lostpointercapture', stop, true);
+      win.addEventListener('resize', onResize);
       return () => {
         stop();
+        win.removeEventListener('resize', onResize);
+        sizeObserver?.disconnect();
         doc.removeEventListener('pointerdown', onDown, true);
         doc.removeEventListener('pointermove', onMove, true);
         doc.removeEventListener('pointerup', stop, true);
@@ -2247,6 +2299,24 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       // the host's autofocus and must not unfold the bar; focus from a key press (Tab) is
       // the user, so it counts.
       let lastInputWasKeyboard = false;
+      let keyboardIntentTimer = 0;
+      const clearKeyboardIntent = () => {
+        lastInputWasKeyboard = false;
+        if (keyboardIntentTimer) {
+          clearTimeout(keyboardIntentTimer);
+          keyboardIntentTimer = 0;
+        }
+      };
+      const markKeyboardIntent = () => {
+        lastInputWasKeyboard = true;
+        if (keyboardIntentTimer) clearTimeout(keyboardIntentTimer);
+        // Only the focus caused while this keydown is being handled counts. A later
+        // programmatic autofocus must not inherit a stale key from an earlier action.
+        keyboardIntentTimer = setTimeout(() => {
+          keyboardIntentTimer = 0;
+          lastInputWasKeyboard = false;
+        }, 0);
+      };
       // A deliberate click on a control inside the composer makes the host focus the
       // editor on mousedown; that focus is intentional, so it must not be blurred away
       // (which would break the + menu) and must not unfold the bar either.
@@ -2450,7 +2520,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         engaged.add(editor);
         // Consume the flag: one keystroke may only justify the focus it caused, not the
         // programmatic focus the host performs a moment later.
-        lastInputWasKeyboard = false;
+        clearKeyboardIntent();
         sync(editor);
       };
       const POPOVER = '.minimalui-popup, [role="dialog"], [role="menu"], [role="listbox"], .minimalui-stats, [data-composer-dock], [data-composer-stat]';
@@ -2482,7 +2552,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       };
       const INTERACTIVE = 'button, a, select, input, textarea, [role="button"], [contenteditable="true"]';
       const onPointerDown = (event) => {
-        lastInputWasKeyboard = false;
+        clearKeyboardIntent();
         const target = event.target;
         if (!target?.closest) return;
         // Classify the gesture for the focusin handler: a control click inside the
@@ -2526,12 +2596,20 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         });
       };
       const onKeyDown = (event) => {
-        // Only a key that plausibly means "about to type here" counts as intent. A
-        // modifier chord (Ctrl+Tab switching sessions) or Escape must not make the next
-        // programmatic focus look like the user asked for an expanded composer.
+        // Only a key that plausibly means "about to type here" counts as intent, and only
+        // while that keydown is being handled. Modifier chords, Escape, Enter, arrows and
+        // other navigation keys must not make a later programmatic focus look intentional.
         if (event.ctrlKey || event.metaKey || event.altKey) return;
-        if (event.key === 'Shift' || event.key === 'Control' || event.key === 'Alt' || event.key === 'Meta') return;
-        lastInputWasKeyboard = true;
+        const key = event.key;
+        // Tab is a navigation gesture: if the browser moves focus into the composer as
+        // the default action, onFocusIn sees this transient flag and engages it.
+        if (key === 'Tab') { markKeyboardIntent(); return; }
+        if (typeof key !== 'string' || key.length !== 1) return;
+        // Typing inside another control (search box, another composer, a button) is not
+        // intent for this composer.
+        const target = event.composedPath?.()[0] ?? event.target;
+        if (target?.closest?.(INTERACTIVE)) return;
+        markKeyboardIntent();
       };
       // A window resize invalidates the frozen seat height (text wrapping and column
       // width changed), so re-evaluate it: pin again where the transcript sits on the
@@ -2616,6 +2694,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           cancelAnimationFrame(resizeFrame);
           resizeFrame = 0;
         }
+        clearKeyboardIntent();
         focusTimers.forEach((timer) => clearTimeout(timer));
         focusTimers.clear();
         // Leave the host markup as it was found: the markers are ours, not the host's.
@@ -2904,59 +2983,58 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         'data-dsh-minimal-ui': pluginVersion,
       }, css);
     }
-    // Paint only the new range. Never split editor nodes, clone drafts or move the caret.
-    function installTypingMotion(doc) {
-  const win = doc.defaultView, registry = win?.CSS?.highlights;
-      if (!registry || !win.Highlight) return;
+    // Typing stays native: no per-character paint, highlight or layout work. A short-lived
+    // ghost only lifts the text the user just removed, then dissolves on its own.
+    function installInputMotion(doc) {
+      const win = doc.defaultView;
+      if (!win) return;
       const reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
       const style = doc.createElement('style');
-      const steps = 24, settle = 180;
-      style.textContent = Array.from({length:steps}, (_,i) => {
-        const t = i / (steps - 1);
-        const fade = 1 - (1 - t) ** 3;
-        const rest = 1 - fade;
-        const ink = `color-mix(in srgb,var(--dsw-alias-label-primary,CanvasText) ${Math.round(100*fade)}%,transparent)`;
-        return `[data-composer-input]::highlight(mui-type-${i}) {color:transparent;text-shadow:0 ${(1.5*rest).toFixed(2)}px ${(0.6*rest*rest).toFixed(2)}px ${ink}}\n` +
-          `[data-composer-input]::highlight(mui-paste-${i}) {color:${ink}}`;
-      }).join('\n');
-  doc.head.appendChild(style);
-      const live = new Set();
-      let frame=0, composing=null, pasteStart=null, pendingPaste=0, revision=0;
-      const resetPaste = () => {
-        win.cancelAnimationFrame(pendingPaste); pendingPaste=0; pasteStart=null;
-      };
-      const drop = entry => {
-        const group=registry.get(entry.key);
-        group?.delete(entry.range);
-        if (group?.size===0) registry.delete(entry.key);
-        live.delete(entry);
-      };
-      const clear = () => {
-        revision++;
-        win.cancelAnimationFrame(frame); frame=0; resetPaste();
-        for (const entry of live) drop(entry);
-      };
-      const paint = now => {
-        frame=0;
-        for (const entry of live) {
-          const progress=Math.max(0,now-entry.start)/settle;
-          if (progress>=1 || entry.range.collapsed || !entry.editor.isConnected) { drop(entry); continue; }
-          const step=Math.min(steps-1,Math.floor(progress*steps));
-          const key=entry.prefix+step;
-          if (entry.key===key) continue;
-          const old=registry.get(entry.key);
-          old?.delete(entry.range);
-          if (old?.size===0) registry.delete(entry.key);
-          entry.key=key;
-          if (!registry.has(key)) registry.set(key,new win.Highlight());
-          registry.get(key).add(entry.range);
+      style.dataset.muiInputMotion = '';
+      // Newly typed characters settle into place through CSS Custom Highlight API: the
+      // glyph stays fully opaque and only rises a little, so nothing blinks. The editor
+      // DOM, selection and caret stay untouched, and typing itself remains native.
+      const typeSteps = 20, typeSettle = 160, typeRise = 1.5;
+      const typeRegistry = win.CSS?.highlights;
+      const typeHighlight = win.Highlight;
+      const typingEnabled = Boolean(typeRegistry && typeHighlight);
+      let typeCss = '';
+      if (typingEnabled) {
+        for (let i = 0; i < typeSteps; i++) {
+          const t = i / (typeSteps - 1);
+          const rest = (1 - t) ** 3;
+          typeCss += `\n        [data-composer-input]::highlight(mui-type-${i}) { color: transparent; text-shadow: 0 ${(typeRise * rest).toFixed(2)}px 0 var(--dsw-alias-label-primary, CanvasText); }\n        [data-composer-input]::highlight(mui-paste-${i}) { color: transparent; text-shadow: 0 ${(typeRise * rest).toFixed(2)}px 0 var(--dsw-alias-label-primary, CanvasText); }`;
         }
-        if (live.size) frame=win.requestAnimationFrame(paint);
+      }
+      style.textContent = `
+        .minimalui-delete-ghost {
+          position: fixed; z-index: 9999; display: block; box-sizing: border-box;
+          margin: 0; padding: 0; border: 0; pointer-events: none; white-space: pre;
+          transform-origin: 50% 55%;
+          animation: mui-delete-dissolve 160ms cubic-bezier(.2,.7,.3,1) forwards;
+          will-change: transform, opacity;
+        }
+        @keyframes mui-delete-dissolve {
+          0% { opacity: 1; transform: translateY(0) scale(1); }
+          60% { opacity: .62; transform: translateY(-.18em) scale(.97); }
+          100% { opacity: 0; transform: translateY(-.36em) scale(.93); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .minimalui-delete-ghost { animation: none; opacity: 0; }
+        }
+      ` + typeCss;
+      doc.head.appendChild(style);
+      const ghosts = new Set();
+      const dropGhost = entry => {
+        if (!ghosts.delete(entry)) return;
+        win.clearTimeout(entry.timer);
+        entry.node.remove();
       };
-      const caret = editor => {
-        const selection=win.getSelection();
-        if (!selection?.isCollapsed || !selection.rangeCount || !editor.contains(selection.anchorNode)) return;
-        return selection.getRangeAt(0).cloneRange();
+      const clearGhosts = () => { for (const entry of [...ghosts]) dropGhost(entry); };
+      let pending = null, keyPending = null, composing = null;
+      const clearKey = () => {
+        if (keyPending?.frame) win.cancelAnimationFrame(keyPending.frame);
+        keyPending = null;
       };
       const wakeCaret = editor => {
         if (reduce.matches) return;
@@ -2964,88 +3042,357 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           if (animation.animationName === 'mui-caret-breathe') animation.currentTime = 0;
         }
       };
-      const show = (editor,text,paste=false) => {
-        if (reduce.matches || composing || doc.activeElement!==editor) return;
-        const range=caret(editor);
-        if (!range) return;
-        const node=range.endContainer, end=range.endOffset;
-        if (paste && pasteStart?.editor===editor) {
-          // The host can rebuild paragraphs during paste. Locate the start by
-          // text offset, without reading the clipboard or retaining its contents.
-          const walker=doc.createTreeWalker(editor,win.NodeFilter.SHOW_TEXT);
-          let offset=pasteStart.offset, first=walker.nextNode();
-          while (first && offset>=first.length) { offset-=first.length; first=walker.nextNode(); }
-          if (!first) return;
-          range.setStart(first,offset);
+      const editorOf = event => event.target?.closest?.('[data-composer-input][contenteditable=true]') ?? null;
+      const selectionRange = editor => {
+        const selection = win.getSelection();
+        if (!selection?.rangeCount || !editor.contains(selection.anchorNode)) return null;
+        return selection.getRangeAt(0).cloneRange();
+      };
+      const segmenter = typeof win.Intl?.Segmenter === 'function'
+        ? new win.Intl.Segmenter(undefined, { granularity: 'grapheme' }) : null;
+      const graphemes = text => segmenter ? Array.from(segmenter.segment(text), part => part.segment) : Array.from(text);
+      const styleKeys = ['font-family','font-size','font-weight','font-style','font-stretch','font-variant','font-feature-settings','letter-spacing','word-spacing','color'];
+      const readStyle = el => {
+        const cs = win.getComputedStyle(el);
+        return styleKeys.map(key => [key, cs.getPropertyValue(key)]);
+      };
+      const visibleRect = rect => rect.width > 0 && rect.height > 0;
+      const rectKey = rect => [rect.left, rect.top, rect.width, rect.height]
+        .map(value => Math.round(value * 10)).join(',');
+      // Split one text-node slice into one piece per rendered line fragment. A selection
+      // that wraps, or spans several inline nodes, must keep each piece over its own box.
+      const piecesOfText = (node, start, end) => {
+        if (!node.parentElement || end <= start) return [];
+        const local = doc.createRange();
+        local.setStart(node, start);
+        local.setEnd(node, end);
+        const rects = [...local.getClientRects()].filter(visibleRect);
+        if (!rects.length) return [];
+        const text = node.data.slice(start, end);
+        if (!text) return [];
+        const style = readStyle(node.parentElement);
+        if (rects.length === 1) return [{ text, rect: rects[0], style }];
+        const pieces = [];
+        let offset = start;
+        for (const part of graphemes(text)) {
+          const range = doc.createRange();
+          range.setStart(node, offset);
+          range.setEnd(node, offset + part.length);
+          offset += part.length;
+          const rect = [...range.getClientRects()].filter(visibleRect)[0];
+          if (!rect) continue;
+          const last = pieces[pieces.length - 1];
+          if (last && rectKey(last.rect) === rectKey(rect)) last.text += part;
+          else pieces.push({ text: part, rect, style });
+        }
+        return pieces;
+      };
+      const selectionPieces = (editor, range) => {
+        const walker = doc.createTreeWalker(editor, 4);
+        const pieces = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (!range.intersectsNode(node)) continue;
+          const start = node === range.startContainer ? range.startOffset : 0;
+          const end = node === range.endContainer ? range.endOffset : node.data.length;
+          if (end > start) pieces.push(...piecesOfText(node, start, end));
+        }
+        return pieces;
+      };
+      const blockOf = (editor, node) => {
+        let el = node.nodeType === 3 ? node.parentElement : node;
+        while (el && el !== editor) {
+          const display = win.getComputedStyle(el).display;
+          if (display && display !== 'inline' && display !== 'contents') return el;
+          el = el.parentElement;
+        }
+        return editor;
+      };
+      const adjacentText = (editor, node, direction) => {
+        const walker = doc.createTreeWalker(editor, 4);
+        walker.currentNode = node;
+        let next = direction > 0 ? walker.nextNode() : walker.previousNode();
+        while (next && !next.data) next = direction > 0 ? walker.nextNode() : walker.previousNode();
+        if (!next || blockOf(editor, next) !== blockOf(editor, node)) return null;
+        const between = doc.createRange();
+        if (direction > 0) { between.setStart(node, node.length); between.setEnd(next, 0); }
+        else { between.setStart(next, next.length); between.setEnd(node, 0); }
+        if (between.cloneContents().querySelector?.('br')) return null;
+        return next;
+      };
+      // Runs in the capture phase, before the host editor mutates the DOM. Only the
+      // removed text and its box are kept; nothing is cloned or moved in the editor.
+      const capture = (editor, inputType) => {
+        if (reduce.matches || !editor.isConnected || doc.activeElement !== editor) return null;
+        const range = selectionRange(editor);
+        if (!range) return null;
+        if (!range.collapsed) {
+          const pieces = selectionPieces(editor, range);
+          return pieces.length ? { editor, inputType, pieces } : null;
+        }
+        const node = range.startContainer, offset = range.startOffset;
+        if (node.nodeType !== 3) return null;
+        let target = node, start, end;
+        if (inputType === 'deleteContentBackward') {
+          if (offset < 1) {
+            const prev = adjacentText(editor, node, -1);
+            if (!prev) return null;
+            const part = graphemes(prev.data).at(-1);
+            if (!part || /[\r\n]/.test(part)) return null;
+            target = prev;
+            start = prev.data.length - part.length;
+            end = prev.data.length;
+          } else {
+            const part = graphemes(node.data.slice(0, offset)).at(-1);
+            if (!part || /[\r\n]/.test(part)) return null;
+            start = offset - part.length;
+            end = offset;
+          }
         } else {
-          if (!text || node.nodeType!==3 || end<text.length || node.data.slice(end-text.length,end)!==text) return;
-          range.setStart(node,end-text.length);
+          if (offset >= node.data.length) {
+            const next = adjacentText(editor, node, 1);
+            if (!next) return null;
+            const part = graphemes(next.data)[0];
+            if (!part || /[\r\n]/.test(part)) return null;
+            target = next;
+            start = 0;
+            end = part.length;
+          } else {
+            const part = graphemes(node.data.slice(offset))[0];
+            if (!part || /[\r\n]/.test(part)) return null;
+            start = offset;
+            end = offset + part.length;
+          }
+        }
+        const pieces = piecesOfText(target, start, end);
+        return pieces.length ? { editor, inputType, pieces } : null;
+      };
+      const showGhost = snap => {
+        for (const piece of snap.pieces) {
+          const { rect, text } = piece;
+          if (!text || rect.width <= 0 || rect.height <= 0) continue;
+          const ghost = doc.createElement('span');
+          ghost.className = 'minimalui-delete-ghost';
+          ghost.setAttribute('aria-hidden', 'true');
+          ghost.textContent = text;
+          for (const [key, value] of piece.style) ghost.style.setProperty(key, value);
+          ghost.style.left = `${rect.left}px`;
+          ghost.style.top = `${rect.top}px`;
+          ghost.style.width = `${rect.width}px`;
+          ghost.style.height = `${rect.height}px`;
+          ghost.style.lineHeight = `${rect.height}px`;
+          const entry = { node: ghost, timer: 0 };
+          entry.timer = win.setTimeout(() => dropGhost(entry), 400);
+          ghost.addEventListener('animationend', () => dropGhost(entry), { once: true });
+          ghosts.add(entry);
+          doc.body.appendChild(ghost);
+        }
+      };
+      const typeLive = new Set();
+      let typeFrame = 0, typeComposing = null, typePasteStart = null, typePendingPaste = 0, typeRevision = 0;
+      const resetTypePaste = () => {
+        if (typePendingPaste) win.cancelAnimationFrame(typePendingPaste);
+        typePendingPaste = 0; typePasteStart = null;
+      };
+      const dropType = entry => {
+        const group = typeRegistry.get(entry.key);
+        group?.delete(entry.range);
+        if (group?.size === 0) typeRegistry.delete(entry.key);
+        typeLive.delete(entry);
+      };
+      const clearType = () => {
+        typeRevision++;
+        if (typeFrame) win.cancelAnimationFrame(typeFrame);
+        typeFrame = 0; resetTypePaste();
+        for (const entry of [...typeLive]) dropType(entry);
+      };
+      const paintType = now => {
+        typeFrame = 0;
+        for (const entry of [...typeLive]) {
+          const progress = Math.max(0, now - entry.start) / typeSettle;
+          if (progress >= 1 || entry.range.collapsed || !entry.editor.isConnected) { dropType(entry); continue; }
+          const step = Math.min(typeSteps - 1, Math.floor(progress * typeSteps));
+          const key = entry.prefix + step;
+          if (entry.key === key) continue;
+          const old = typeRegistry.get(entry.key);
+          old?.delete(entry.range);
+          if (old?.size === 0) typeRegistry.delete(entry.key);
+          entry.key = key;
+          if (!typeRegistry.has(key)) typeRegistry.set(key, new typeHighlight());
+          typeRegistry.get(key).add(entry.range);
+        }
+        if (typeLive.size) typeFrame = win.requestAnimationFrame(paintType);
+      };
+      const caretRange = editor => {
+        const selection = win.getSelection();
+        if (!selection?.isCollapsed || !selection.rangeCount || !editor.contains(selection.anchorNode)) return null;
+        return selection.getRangeAt(0).cloneRange();
+      };
+      const showType = (editor, text, paste = false) => {
+        if (!typingEnabled || reduce.matches || typeComposing || doc.activeElement !== editor) return;
+        const range = caretRange(editor);
+        if (!range) return;
+        const node = range.endContainer, end = range.endOffset;
+        if (paste && typePasteStart?.editor === editor) {
+          const walker = doc.createTreeWalker(editor, win.NodeFilter.SHOW_TEXT);
+          let offset = typePasteStart.offset, first = walker.nextNode();
+          while (first && offset >= first.length) { offset -= first.length; first = walker.nextNode(); }
+          if (!first) return;
+          range.setStart(first, offset);
+        } else {
+          if (!text || node.nodeType !== 3 || end < text.length || node.data.slice(end - text.length, end) !== text) return;
+          range.setStart(node, end - text.length);
         }
         if (range.collapsed) return;
-        live.add({editor,range,prefix:paste?'mui-paste-':'mui-type-',start:win.performance.now()});
-        if (frame) win.cancelAnimationFrame(frame);
-        paint(win.performance.now());
+        typeLive.add({ editor, range, prefix: paste ? 'mui-paste-' : 'mui-type-', start: win.performance.now(), key: '' });
+        if (typeFrame) win.cancelAnimationFrame(typeFrame);
+        paintType(win.performance.now());
       };
-      const intercepted = new WeakMap();
-      const afterInput = event => {
-        if (event.defaultPrevented) intercepted.get(event)?.();
-      };
-      const handle = event => {
-        const editor=event.target.closest?.('[data-composer-input][contenteditable=true]');
+      const typeIntercepted = new WeakMap();
+      const afterTypeInput = event => { if (event.defaultPrevented) typeIntercepted.get(event)?.(); };
+      const onTypeEvent = event => {
+        if (!typingEnabled) return;
+        const editor = editorOf(event);
         if (!editor) return;
-        if (event.type==='input' || event.type==='beforeinput' || event.type==='compositionend') wakeCaret(editor);
-        if (event.type==='focusout') { composing=null; clear(); return; }
-        if (event.type==='compositionstart') { composing=editor; clear(); return; }
-        if (event.type==='compositionend') {
-          composing=null;
-          // Wait for the editor to remove its temporary composition sentinel.
-          const ticket=++revision;
-          win.queueMicrotask(()=>{ if (ticket===revision) show(editor,event.data); });
+        if (event.type === 'input' || event.type === 'beforeinput' || event.type === 'compositionend') wakeCaret(editor);
+        if (event.type === 'focusout') { typeComposing = null; clearType(); return; }
+        if (event.type === 'compositionstart') { typeComposing = editor; clearType(); return; }
+        if (event.type === 'compositionend') {
+          typeComposing = null;
+          const ticket = ++typeRevision;
+          win.queueMicrotask(() => { if (ticket === typeRevision) showType(editor, event.data); });
           return;
         }
-        if (event.isComposing || composing || reduce.matches) return;
-        const paste=event.inputType==='insertFromPaste';
-        if (event.type==='paste' || (event.type==='beforeinput' && paste)) {
-          resetPaste();
-          const selection=win.getSelection();
+        if (event.isComposing || typeComposing || reduce.matches) return;
+        const paste = event.inputType === 'insertFromPaste';
+        if (event.type === 'paste' || (event.type === 'beforeinput' && paste)) {
+          resetTypePaste();
+          const selection = win.getSelection();
           if (!selection?.rangeCount) return;
-          const prefix=selection.getRangeAt(0).cloneRange();
+          const prefix = selection.getRangeAt(0).cloneRange();
           if (!editor.contains(prefix.startContainer)) return;
-          prefix.collapse(true); prefix.setStart(editor,0);
-          pasteStart={editor,offset:prefix.toString().length};
-          pendingPaste=win.requestAnimationFrame(()=>{
-            if (event.defaultPrevented) show(editor,null,true);
-            resetPaste();
+          prefix.collapse(true); prefix.setStart(editor, 0);
+          typePasteStart = { editor, offset: prefix.toString().length };
+          typePendingPaste = win.requestAnimationFrame(() => {
+            if (event.defaultPrevented) showType(editor, null, true);
+            resetTypePaste();
           });
           return;
         }
-        if (event.type==='beforeinput') {
-          resetPaste();
-          // Lexical handles the first character in an empty paragraph itself.
-          if (event.inputType==='insertText' && event.data) {
-            const ticket=++revision, before=caret(editor);
-            const node=before?.startContainer, offset=before?.startOffset;
-            intercepted.set(event,()=>win.queueMicrotask(()=>{
-              if (ticket!==revision || !event.defaultPrevented) return;
-              const after=caret(editor);
-              if (after && (node!==after.startContainer || offset!==after.startOffset)) show(editor,event.data);
+        if (event.type === 'beforeinput') {
+          resetTypePaste();
+          if (event.inputType === 'insertText' && event.data) {
+            const ticket = ++typeRevision, before = caretRange(editor);
+            const node = before?.startContainer, offset = before?.startOffset;
+            typeIntercepted.set(event, () => win.queueMicrotask(() => {
+              if (ticket !== typeRevision || !event.defaultPrevented) return;
+              const after = caretRange(editor);
+              if (after && (node !== after.startContainer || offset !== after.startOffset)) showType(editor, event.data);
             }));
           }
           return;
         }
-        revision++;
-        if (paste || event.inputType==='insertText') show(editor,event.data,paste);
-        else clear();
-        resetPaste();
+        typeRevision++;
+        if (paste || event.inputType === 'insertText') showType(editor, event.data, paste);
+        else clearType();
+        resetTypePaste();
       };
-      const events=['focusout','compositionstart','compositionend','paste','beforeinput','input'];
-      events.forEach(type=>doc.addEventListener(type,handle,type!=='compositionend'));
-      doc.addEventListener('beforeinput',afterInput);
-      reduce.addEventListener('change',clear);
+      const typeEvents = ['focusout', 'compositionstart', 'compositionend', 'paste', 'beforeinput', 'input'];
+      if (typingEnabled) {
+        typeEvents.forEach(type => doc.addEventListener(type, onTypeEvent, type !== 'compositionend'));
+        doc.addEventListener('beforeinput', afterTypeInput);
+      }
+      const onBeforeInput = event => {
+        const editor = editorOf(event);
+        if (!editor) return;
+        wakeCaret(editor);
+        clearKey();
+        pending = null;
+        if (event.isComposing || composing) return;
+        if (event.inputType === 'deleteContentBackward' || event.inputType === 'deleteContentForward') {
+          pending = capture(editor, event.inputType);
+        }
+      };
+      const onInput = event => {
+        const editor = editorOf(event);
+        if (!editor) return;
+        wakeCaret(editor);
+        clearKey();
+        const snap = pending;
+        pending = null;
+        if (!snap || snap.editor !== editor || snap.inputType !== event.inputType) return;
+        if (event.isComposing || reduce.matches || !editor.isConnected) return;
+        showGhost(snap);
+      };
+      // Lexical removes text from its own keydown handler, so no input event reaches us.
+      // Snapshot on keydown, then look once the handler has settled whether text changed.
+      const onKeyDown = event => {
+        const editor = editorOf(event);
+        if (!editor) return;
+        wakeCaret(editor);
+        if (event.key !== 'Backspace' && event.key !== 'Delete') return;
+        if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || composing) { clearKey(); return; }
+        const inputType = event.key === 'Backspace' ? 'deleteContentBackward' : 'deleteContentForward';
+        const snap = capture(editor, inputType);
+        clearKey();
+        if (!snap) return;
+        const entry = { snap, before: editor.textContent, frame: 0 };
+        keyPending = entry;
+        const changed = () => editor.isConnected && editor.textContent !== entry.before;
+        const settle = () => {
+          if (keyPending !== entry) return;
+          if (changed()) {
+            keyPending = null;
+            if (!reduce.matches) showGhost(snap);
+            return;
+          }
+          if (entry.frame) return;
+          entry.frame = win.requestAnimationFrame(() => {
+            entry.frame = 0;
+            if (keyPending !== entry || !changed()) return;
+            keyPending = null;
+            if (!reduce.matches) showGhost(snap);
+          });
+        };
+        win.queueMicrotask(settle);
+      };
+      const onCompositionStart = event => {
+        const editor = editorOf(event);
+        if (!editor) return;
+        composing = editor; pending = null; clearKey(); clearGhosts(); clearType();
+      };
+      const onCompositionEnd = event => {
+        const editor = editorOf(event);
+        if (!editor) return;
+        composing = null; pending = null; wakeCaret(editor);
+      };
+      const onFocusOut = event => {
+        if (!editorOf(event)) return;
+        composing = null; pending = null; clearKey(); clearGhosts();
+      };
+      const onReduceChange = () => { pending = null; clearKey(); if (reduce.matches) { clearGhosts(); clearType(); } };
+      const onWindowBlur = () => { pending = null; clearKey(); clearGhosts(); clearType(); };
+      doc.addEventListener('keydown', onKeyDown, true);
+      doc.addEventListener('beforeinput', onBeforeInput, true);
+      doc.addEventListener('input', onInput);
+      doc.addEventListener('compositionstart', onCompositionStart);
+      doc.addEventListener('compositionend', onCompositionEnd);
+      doc.addEventListener('focusout', onFocusOut);
+      win.addEventListener('blur', onWindowBlur);
+      reduce.addEventListener('change', onReduceChange);
       return () => {
-        events.forEach(type=>doc.removeEventListener(type,handle,type!=='compositionend'));
-        doc.removeEventListener('beforeinput',afterInput);
-        reduce.removeEventListener('change',clear); clear(); style.remove();
+        doc.removeEventListener('keydown', onKeyDown, true);
+        doc.removeEventListener('beforeinput', onBeforeInput, true);
+        doc.removeEventListener('input', onInput);
+        doc.removeEventListener('compositionstart', onCompositionStart);
+        doc.removeEventListener('compositionend', onCompositionEnd);
+        doc.removeEventListener('focusout', onFocusOut);
+        win.removeEventListener('blur', onWindowBlur);
+        reduce.removeEventListener('change', onReduceChange);
+        if (typingEnabled) {
+          typeEvents.forEach(type => doc.removeEventListener(type, onTypeEvent, type !== 'compositionend'));
+          doc.removeEventListener('beforeinput', afterTypeInput);
+        }
+        pending = null; composing = null; clearKey(); clearGhosts(); clearType(); style.remove();
       };
     }
     function installReadBody(doc) {
@@ -3265,10 +3612,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         [data-chat-flow-kind="turn-process"] button[data-turn-process] {
           border-bottom: none; padding-bottom: 0; min-height: 28px; height: auto; font-variant-numeric: tabular-nums;
         }
-        [data-mui-process-issue]::after {
-          content: attr(data-mui-process-issue); margin-inline-start: 8px; font-size: 12px;
-          color: var(--dsw-alias-state-warn-primary); white-space: nowrap;
-        }
         ${content} > ${item} [data-disclosure-row], ${content} > ${item} ${summary} {
           min-height: 26px; font-size: 13px; line-height: 20px; color: var(--dsw-alias-label-secondary);
         }
@@ -3467,7 +3810,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         const key = group.getAttribute('data-chat-turn');
         if (key === null || !group.parentElement) return;
         const selector = `[data-chat-turn="${CSS.escape(key)}"]`;
-        const turn = group.parentElement.querySelector(`:scope > [data-chat-flow-kind="turn-process"]${selector} button[data-turn-process]`);
         const groups=group.parentElement.querySelectorAll(`:scope > [data-step-process]${selector}`);
         const nodes=installReadProcess.snapshots?.get(group.closest('[data-conversation-session]'));
         const successes=new Map();
@@ -3489,10 +3831,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           if (retried && row) row.dataset.muiRetryLabel=zh()?'重试成功':'Retry succeeded';
           else row?.removeAttribute('data-mui-retry-label');
         }
-        if (!turn) return;
-        const failed=Array.from(groups).some(g=>[...g.querySelectorAll(danger)].some(el=>!el.matches('[data-mui-retried]')));
-        if (failed) turn.dataset.muiProcessIssue = zh() ? '有异常记录' : 'Issues recorded';
-        else turn.removeAttribute('data-mui-process-issue');
       };
       const refreshGroups = groups => {
         const seen = new Map();
@@ -3563,7 +3901,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         for (const col of holds.keys()) release(col);
         doc.querySelectorAll(summary).forEach(node => node.remove());
         doc.querySelectorAll(`[${hidden}]`).forEach(node => node.removeAttribute(hidden));
-        doc.querySelectorAll('[data-mui-process-issue]').forEach(node => node.removeAttribute('data-mui-process-issue'));
         doc.querySelectorAll('[data-mui-process-action]').forEach(node => node.removeAttribute('data-mui-process-action'));
         doc.querySelectorAll('[data-mui-retried]').forEach(node=>node.removeAttribute('data-mui-retried'));
         doc.querySelectorAll('[data-mui-retry-label]').forEach(node=>node.removeAttribute('data-mui-retry-label'));
@@ -3594,7 +3931,8 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           display:inline-block; min-width:0; flex:0 1 auto; padding:4px 8px; box-sizing:border-box;
           color:var(--dsw-alias-label-primary); font-size:14px; font-weight:500; line-height:20px;
         }
-        [data-mui-views] .mui-view-caption { color:var(--dsw-alias-label-secondary); font-size:12px; white-space:nowrap; max-width:96px; overflow:hidden; text-overflow:ellipsis; }
+        [data-mui-views] .mui-view-caption { color:var(--dsw-alias-label-secondary); font-size:12px; white-space:nowrap; max-width:96px; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+        [data-mui-views] .mui-view-caption:hover { color:var(--dsw-alias-label-primary); }
         [data-mui-views] .mui-view-caption:empty { display:none; }
         [data-mui-views] .mui-view-picker:is(:hover, :focus-visible, [aria-expanded=true]) {
           color:var(--dsw-alias-label-primary); background:var(--dsw-alias-interactive-bg-hover);
@@ -3699,6 +4037,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         entry.chat?.removeAttribute('data-mui-mode');
         entry.button.removeEventListener('click',entry.click);
         entry.button.removeEventListener('keydown',entry.key);
+        if (entry.native) entry.label.removeEventListener('click',entry.click);
         if (entry.native) {
           entry.button.classList.remove('mui-view-picker');
           for (const [key,value] of entry.saved) {
@@ -3740,6 +4079,8 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         };
         button.addEventListener('click',entry.click);
         button.addEventListener('keydown',entry.key);
+        // The caption is a sibling of the native button, so it needs the same toggle handler.
+        if (native) label.addEventListener('click',entry.click);
         entry.observer = new win.MutationObserver(() => sync(entry));
         entry.observer.observe(header,{subtree:true,characterData:true});
         if (native) entry.observer.observe(native,{childList:true,characterData:true,subtree:true});
@@ -3754,7 +4095,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         sync(entry);
       };
       const outside = event => {
-        if (!current || current.row.contains(event.target) || current.button.contains(event.target)) return;
+        if (!current || current.row.contains(event.target) || current.button.contains(event.target) || current.label.contains(event.target)) return;
         if (event.target.closest?.('.an3WzG_viewsMoreMenu') || (moreOpen(current) && event.target.closest?.('[role=menu]'))) return;
         close();
       };
@@ -3962,6 +4303,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       let shadowObserver = null;
       let observedShadow = null;
       let nativeStateObserver = null;
+      let langObserver = null;
       let styledHost = null;
       let wiredTrigger = null;
       let captionHandoff = null;
@@ -4068,7 +4410,8 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         }
         // Refreshed every pass: a desktop reload or a language switch changes the bar label
         // without recreating the trigger.
-        trigger.setAttribute('aria-label', captionMenuLabel(bar));
+        const nextLabel = captionMenuLabel(bar);
+        if (trigger.getAttribute('aria-label') !== nextLabel) trigger.setAttribute('aria-label', nextLabel);
         let panel = bar.querySelector(':scope > [data-minimalui-caption-panel]');
         if (panel === null) {
           panel = document.createElement('div');
@@ -4197,16 +4540,26 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           const observed = host;
           shadowObserver = new MutationObserver(() => {
             if (!observed.isConnected) return;
-            if (observed.shadowRoot?.querySelector('button[data-minimalui-caption-trigger]') == null) {
-              wire(observed);
-            }
+            // Re-wire after any host update: the bar's aria-label may have changed while
+            // the trigger itself survived. wire() is idempotent and refreshes the label.
+            wire(observed);
           });
-          if (observedShadow) shadowObserver.observe(observedShadow, { childList: true });
+          if (observedShadow) {
+            shadowObserver.observe(observedShadow, {
+              childList: true, subtree: true, attributes: true, attributeFilter: ['aria-label'],
+            });
+          }
         }
       };
       apply();
       const bodyObserver = new MutationObserver(() => apply());
       if (document.body !== null) bodyObserver.observe(document.body, { childList: true });
+      // A language switch updates <html lang>; the caption trigger is inside the desktop's
+      // shadow root, so bodyObserver cannot see it. Re-apply the label on lang changes too.
+      langObserver = new MutationObserver(() => apply());
+      if (document.documentElement) {
+        langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+      }
       // Click outside / Escape closes the dropdown; composedPath keeps it correct even
       // though the menu lives inside the desktop preload's shadow root.
       const onPointer = (event) => {
@@ -4225,6 +4578,8 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       return () => {
         bodyObserver.disconnect();
         if (shadowObserver !== null) shadowObserver.disconnect();
+        langObserver?.disconnect();
+        langObserver = null;
         observedShadow = null;
         nativeStateObserver?.disconnect();
         captionHandoff?.reset();
@@ -4257,7 +4612,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         bootMark('apply:enter', [typeof ctx.slots, typeof ctx.slots?.inject, typeof ctx.get, typeof ctx.effect, typeof ctx.locale?.register].join(','));
         ctx.effect(() => installUserMetaReveal());
         ctx.effect(() => installReadBody(document));
-        ctx.effect(() => installTypingMotion(document));
+        ctx.effect(() => installInputMotion(document));
         ctx.effect(() => installReadProcess(document));
         ctx.effect(() => installReadTabs(document));
         // Both sidebars open at their narrowest allowed width, and the resize handles
