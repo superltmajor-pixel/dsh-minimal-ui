@@ -10,15 +10,22 @@ A quieter, reading-focused interface for DeepSeek Harness: a tighter sidebar and
 
 ## Philosophy: less is more
 
-This plugin adds no features; it only subtracts. Three principles run through every change:
+This plugin mostly subtracts, with one opt-out addition: task and prompt notifications (see 0.11.18). Three principles run through everything else:
 
 1. **Fewer persistent things.** Anything expressible by hover, keyboard focus, or a single icon does not get permanent space.
 2. **Appear only when needed.** Secondary buttons, hint text, and timestamps stay quiet by default and light up on hover or keyboard focus.
 3. **Hierarchy serves reading.** De-emphasize metadata (time, state, counts) so the content is the only focus on the page.
 
-Work can happen in the background, but what reaches the user should be the key, necessary information. So it adjusts elements the official interface already has — no new panels, no new entry points, no new workflows.
+Work can happen in the background, but what reaches the user should be the key, necessary information. So it adjusts elements the official interface already has — no new panels, no new entry points, no new workflows; the one exception is the task and prompt notification switch under Settings → Notifications.
 
-## What's new in 0.11.17
+## What's new in 0.11.18
+
+- Added a Task and prompt notifications switch under Settings → Notifications; the choice is remembered. When the window is in the background, a system notification appears once every task in a session has finished, and clicking it returns to the window; another notification appears when the agent asks a question, waits for plan confirmation, or requests permission/authorization. Each pending card is announced once, and a session with a pending card does not also send a task-complete notice. Nothing is sent while the window is in the foreground, or when merely switching away from or unmounting a session. Notification permission is granted by the user: the first switch-on asks the system, and the switch is disabled with an explanation if permission is denied or unsupported.
+- When you expand a workspace, a fine line branches from the folder to each session and ends at the last visible row. The line leaves room around activity rings and schedule icons and hides while a drop marker is visible.
+- The right panel opens over the conversation without squeezing its width, the guide fills the available height, the conversation layout stays stable while it collapses, and the panel keeps its own fade-in and transition animations. The session "⋯" and "More" menus retain the host's native styling, positioning, and interaction.
+- Fixed the gray fill of the composer "+" command menu and the `/permission` and `/model` pickers: they now use the theme's raised surface color (white in light mode, dark gray in dark mode) instead of the blue-gray overlay/scrim color, staying opaque with no backdrop blur and following theme switches immediately.
+
+### What's new in 0.11.17 (history)
 
 - Six edge-case fixes: closing one of several open sessions no longer resets another session's expanded "edited files" card; Escape, Enter, arrow keys and typing in other controls no longer count as typing intent that lets a later programmatic focus expand an empty composer (a real Tab into it still expands); deleting across inline nodes or across-node selections now gets the lift-and-fade ghost too; a settings panel dragged to the edge is pulled back inside after the window shrinks; the current view name beside the title now toggles the view menu directly; and the caption menu button's screen-reader name follows language changes.
 - The composer stays natively instant, while newly typed and pasted text gently lifts into place over about 160ms: it settles from 1.5px below on an ease-out curve to its final spot in 20 steps, staying crisp and fully opaque throughout so nothing blinks; committed Chinese input triggers it after confirmation and a paste lifts once. Undo stays instant. When text is deleted (Backspace, Delete, selection, or deleting committed Chinese input), the removed characters lift and fade out from their old spot in about 160ms. Content, caret position and the undo stack are untouched. The breathing caret stays and holds steady while typing; reduced motion turns everything off.
@@ -101,6 +108,10 @@ Work can happen in the background, but what reaches the user should be the key, 
 
 - Hold the title strip or the button row at the top of the settings dialog to move the whole window; it stays where you drop it and always remains inside the viewport. Disabled on the full-screen narrow layout.
 
+**Task and prompt notifications**
+
+- Settings → Notifications → Task and prompt notifications can be switched on or off; it is on by default and remembers the choice. A notification is sent only while the window is in the background and the system has granted permission. It announces finished tasks, agent questions, pending plan reviews, and permission/authorization requests; clicking it returns to the window. Each pending question, review, or permission card is announced once, and a session with a pending card does not also send a task-complete notice.
+
 ## Differences from the official interface
 
 The plugin never modifies official source; everything is injected styles and mounted components. By area:
@@ -121,13 +132,13 @@ The plugin never modifies official source; everything is injected styles and mou
 
 ## Compatibility
 
-The current source targets the **DSH 0.3.0 Web UI** (0.3.0-rc.1 through 0.3.0-rc.3) and was developed on the Windows desktop client. Verification for 0.11.17 covers ten package-level self-checks, 33 node:test checks, seven plugin browser regressions, and isolated-browser audits using real host components or equivalent fixtures: the hover chevron on program-call and reasoning rows, the light/dark colours and text contrast of the model menu, the slide and stable geometry of table and edited-file rows, typing and caret motion (including deletion across inline nodes), the task progress row, the running sweep with reduced motion, isolation of "edited files" cards across sessions, keyboard intent for the empty composer, and settings-panel re-clamping when the window shrinks. Earlier frame-by-frame measurements come from real desktop recordings. The Windows title-bar "App / Edit" entries are operating-system native menus that page styles cannot reach, so their final feel still needs desktop confirmation, and interface acceptance in a fresh profile is not complete. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.3.0-rc.1 <0.3.1-0`.
+The current source targets the **DSH 0.3.0 Web UI** (0.3.0-rc.1 through 0.3.0-rc.4) and was developed on the Windows desktop client. Verification for 0.11.18 covers ten package-level self-checks, 33 node:test checks, nine plugin browser regressions, and isolated-browser audits: the workspace tree guide's light/dark colours, nesting and overflow, clearance around activity rings and schedule marks, collapse behaviour and yielding to drop markers, and 125% scaling; the light/dark fill, opacity, lack of backdrop blur and live theme switching of the composer "+" command menu and pickers; and the right panel's overlay plus the conversation layout and transitions while it collapses. The task and prompt notifications were verified with isolated-browser fixtures for background/foreground gating, finished-task, question, plan-review, and permission-card notifications, deduplication and precedence, the permission flow, preference persistence and cleanup on unmount; a real desktop system notification has not yet been observed. Earlier frame-by-frame measurements come from real desktop recordings. The Windows title-bar "App / Edit" entries are operating-system native menus that page styles cannot reach, so their final feel still needs desktop confirmation, and interface acceptance in a fresh profile is not complete. The plugin depends on some host-internal layout and CSS class names, so other DSH versions and platforms are unverified; the package declares `>=0.3.0-rc.1 <0.3.1-0`.
 
 Because it changes layout, it may conflict with other plugins that modify the same areas. If you previously installed a local development build, disable it first so two copies do not adjust the same interface.
 
 ## Install
 
-From npm (current version `dsh-minimal-ui@0.11.17`):
+From npm (current version `dsh-minimal-ui@0.11.18`):
 
 ```sh
 dsh plugin --profile web add dsh-minimal-ui
@@ -153,9 +164,9 @@ With Node.js installed in the source directory, run `npm test`. The checks cover
 
 ## Data and permissions
 
-On the client, the plugin reads the current session state and task list the host provides, in order to show stats, tasks, and available actions. To handle editing of failed or interrupted messages it observes message nodes in the page, and on an edit click it reads the displayed text of the last user message and fills it into the host composer. It also reads the header status text to supplement tooltips.
+On the client, the plugin reads the current session state and task list the host provides, in order to show stats, tasks, and available actions. To handle editing of failed or interrupted messages it observes message nodes in the page, and on an edit click it reads the displayed text of the last user message and fills it into the host composer. It also reads the header status text to supplement tooltips. Task and prompt notifications only read whether a session is still running and whether the page shows a pending question, plan review, or permission card; they never read task or card content. The user must grant system notification permission before anything is sent.
 
-A filled-back draft may be persisted by the host; clicking the theme toggle saves the theme preference through host settings. If initialization fails, the plugin writes an error summary to the browser console, which may include environment details. Normal startup and rendering emit no diagnostic logs.
+A filled-back draft may be persisted by the host; clicking the theme toggle saves the theme preference through host settings. The notification preference is stored locally in a cookie and localStorage, not uploaded with session content. If initialization fails, the plugin writes an error summary to the browser console, which may include environment details. Normal startup and rendering emit no diagnostic logs.
 
 A source review found no code that makes direct network requests or stores conversation data separately; runtime network traffic has not been verified. Data handling, network behaviour, and logging of the host and other plugins are up to them.
 

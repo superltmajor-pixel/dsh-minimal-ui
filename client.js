@@ -1,7 +1,7 @@
 window.__ModuleLoader__.load({
   id: 'dsh-minimal-ui',
   factory(require) {
-    const pluginVersion = '0.11.17';
+const pluginVersion = '0.11.18';
     // Keep initialization failures visible without logging ordinary renders or activations.
     const bootMark = (tag, extra) => {
       try {
@@ -90,6 +90,16 @@ window.__ModuleLoader__.load({
     const capsule = `${mainComposerSeat} ${composerStack} .GRgSLq_card[data-composer-card]:has(> [data-input-scroll]):has(> .GRgSLq_row)`;
     // Scoped to the verified host modules. Unknown markup is left alone.
     const wideNav = '.wtg9ga_root:not(.wtg9ga_collapsed)';
+    const toolPanel = '.acoR2W_panel[data-sidebar-right-panel="push"]';
+    const dockCell = ':is([data-dockkit-host="dock"], [data-dockkit-empty])';
+    // The native context menu is a body portal. Its opener keeps aria-controls
+    // through dismissal, even after aria-expanded resets on selection.
+    const moreTrigger = 'button[data-context-menu-trigger][aria-controls]';
+    const headerMore = `body:has(.an3WzG_headerUtilities ${moreTrigger}) > [data-context-menu][data-menu-material]`;
+    const navMore = `body:has(.wtg9ga_root ${moreTrigger}) > [data-context-menu][data-menu-material]`;
+    const moreCard = `:is(${headerMore}, ${navMore}, .wtg9ga_moreMenu[data-menu-material], .p2k40q_moreMenu[data-menu-material])`;
+    const workspaceGroup = `${wideNav} .GAkraW_groupSection`;
+    const sessionSlot = '.wnFoaW_sessionRow > .wnFoaW_slot';
     const navRow = ':is(.wtg9ga_panelEntry, .wtg9ga_moreAnchor .wtg9ga_panelRow, .wnFoaW_projectRow, .wnFoaW_sessionRow:not(.wnFoaW_dropBefore, .wnFoaW_dropAfter))';
     // Secondary surfaces: menus, pickers, tabs and the settings dialog's own nav.
     const glideList = ':is([role="menu"], [role="listbox"], [role="tablist"], [role="dialog"] nav)';
@@ -141,10 +151,12 @@ table, th, td { font-variant-numeric: tabular-nums; }
    (--dsw-menu-surface-fill) is only ~64-70% opaque and the panel adds a backdrop blur,
    so transcript text behind it shows through. The candidate list and the slash-command
    pickers (/permission, /model — PopupSelectView, mounted inside this overlay) both sit
-   inside [data-composer-overlay], so force an opaque fill there. */
+   inside [data-composer-overlay], so force an opaque fill there. Use the raised-surface
+   alias: --dsw-alias-bg-overlay is the blue-grey scrim (rgb(233,236,242) in light), not a
+   menu background. */
 [data-composer-overlay],
 .j99sVW_card {
-  --dsw-menu-surface-fill: rgb(from var(--dsw-alias-bg-overlay) r g b / 1);
+  --dsw-menu-surface-fill: var(--dsw-alias-bg-layer-2);
   --dsw-specific-menu: var(--dsw-menu-surface-fill);
   --dsw-menu-backdrop-filter: none;
 }
@@ -302,10 +314,11 @@ ${wideNav} .wtg9ga_panelRow:is(:hover, :focus-visible, [aria-current]) .wtg9ga_p
 .GAkraW_root:not(.GAkraW_rail) .GAkraW_sectionLabel {
   color: var(--dsw-alias-label-tertiary); font-size: 12px; font-weight: 500; left: 0;
 }
-${wideNav} .wnFoaW_projectRow {
+${wideNav} .wnFoaW_projectRow, ${workspaceGroup} > span > .wnFoaW_sessionRow {
   --mui-folder-start: calc(var(--dsh-workspace-indent, 0px) + var(--dsh-sidebar-row-padding, 12px) - var(--dsh-sidebar-paint-inset, 3px) + 4px);
-  padding-inline-start: var(--mui-folder-start); height: 36px; gap: 6px;
+  padding-inline-start: var(--mui-folder-start);
 }
+${wideNav} .wnFoaW_projectRow { height: 36px; gap: 6px; }
 ${wideNav} .wnFoaW_projectRow:not(:hover, .wnFoaW_menuOpen):has(> .wnFoaW_folderActive) {
   background-color: color-mix(in srgb, var(--dsw-alias-interactive-bg-hover) 62%, transparent);
 }
@@ -344,7 +357,49 @@ ${wideNav} .wnFoaW_projectRow { position: relative; }
 }
 ${wideNav} .wnFoaW_projectRow:is(:hover, :focus-within) > .wnFoaW_chevron { opacity: 1; }
 ${wideNav} .wnFoaW_projectRow .wnFoaW_arrow { width: 9px; height: 9px; }
-${wideNav} .GAkraW_groupSection > .wnFoaW_sessionRow { padding-inline-start: calc(16px + var(--dsh-workspace-indent, 0px)); }
+/* Center the 16px status cell under the 18px folder. Each row owns its elbow
+   and only continues the trunk to an adjacent session, never to Show more. */
+${workspaceGroup} > span > ${sessionSlot} {
+  position: relative; height: 100%; margin-inline: 1px;
+  --mui-tree-ink: color-mix(in srgb, var(--dsw-alias-label-tertiary) 28%, transparent);
+  --mui-tree-radius: 6px;
+}
+${workspaceGroup} > span > ${sessionSlot}::before,
+${workspaceGroup} > span:has(+ span > .wnFoaW_sessionRow) > ${sessionSlot}::after {
+  content: ''; position: absolute; pointer-events: none; left: 50%;
+  border-left: 1px solid var(--mui-tree-ink);
+}
+${workspaceGroup} > span > ${sessionSlot}::before {
+  top: -2px; bottom: 50%; width: 8px;
+  border-bottom: 1px solid var(--mui-tree-ink); border-bottom-left-radius: var(--mui-tree-radius);
+}
+${workspaceGroup} > span > ${sessionSlot}::after {
+  top: calc(50% - var(--mui-tree-radius)); bottom: 0;
+}
+/* Empty slot wrappers stay mounted for unscheduled sessions. Only real
+   leading content (status, clock, etc.) needs a break around its center. */
+${workspaceGroup} > span > ${sessionSlot}:has(> :not([data-slot]), [data-slot] > :not([data-slot-item]), [data-slot-item] > *) {
+  &::before { bottom: calc(50% + 11px); width: 0; border-bottom: none; border-radius: 0; }
+  &::after { top: calc(50% + 11px); }
+}
+${workspaceGroup}:is(.GAkraW_workspaceDropBefore, .GAkraW_workspaceDropAfter, :has(> span > :is(.wnFoaW_dropBefore, .wnFoaW_dropAfter))) > span > ${sessionSlot} {
+  &::before, &::after { content: none; }
+}
+/* The push panel opens as an overlay: the center column keeps the width it had
+   while the rightbar was closed and runs beneath the panel's column. The panel
+   itself stays interactive while the rest of that column lets clicks through. */
+.mP3x-q_frame:not([data-rightbar-fullscreen]) > .mP3x-q_centerCol {
+  grid-column: 2 / -1;
+}
+.mP3x-q_frame:not([data-rightbar-fullscreen]) > [data-rightbar-col] {
+  background: transparent; pointer-events: none;
+}
+.mP3x-q_frame:not([data-rightbar-fullscreen]):has(> [data-rightbar-col] ${toolPanel}[data-sidebar-right-open]) > [data-rightbar-col] ${toolPanel} {
+  pointer-events: auto;
+}
+${toolPanel} .qBtc6G_tabLayout:not([data-dockkit-split]) > [data-dockkit-host="dock"]:has(${guide}) {
+  align-self: stretch;
+}
 /* Guide rows retain their original buttons, shortcuts, shell chooser and More menu. */
 ${guide} { justify-content: flex-start; gap: 0; padding: 16px 12px; isolation: isolate; container-type: inline-size;
   reading-flow: flex-visual; overflow: auto; min-height: 0; height: 100%; scrollbar-width: thin; }
@@ -421,15 +476,23 @@ ${utilities} :is(svg, .task-trigger-mark) { width: 18px; height: 18px; transitio
   ${utilities}:active :is(svg, .task-trigger-mark), ${wideNav} .wtg9ga_panelRow:active .wtg9ga_panelGlyph,
   ${guide} ${guideRow}:active > :is(.p2k40q_entryIcon, .-\\34 GESq_icon) { scale: .92; }
   ${guide} ${guideRow} > :is(.p2k40q_entryIcon, .-\\34 GESq_icon), ${wideNav} .wtg9ga_panelGlyph { transition: scale 90ms ease, color 120ms ease; }
-  /* Only the guide moves. Preview overlays use viewport coordinates, so other
-     tab bodies fade in without creating a transformed containing block. */
-  [data-sidebar-right-open] .acoR2W_tabBody[data-sidebar-right-occurrence] {
+  [data-sidebar-right-open] .acoR2W_tabBody[data-sidebar-right-occurrence]:not(:has(${guide})) {
     animation: mui-tool-enter 150ms var(--mui-ease-out);
   }
-  [data-sidebar-right-open] ${guide} { animation: mui-guide-enter 150ms var(--mui-ease-out); }
+  /* Reuse DockKit's transform and visibility lifecycle, including @starting-style.
+     Leave no transformed ancestor around fixed tool overlays after settling. */
+  ${toolPanel} :is([data-dockkit-host="dock"], [data-dockkit-empty], [data-dockkit-divider]) {
+    --dsh-sidebar-width: 8px; opacity: 0;
+    transition: transform 160ms var(--mui-card-ease), opacity 160ms var(--mui-card-ease), visibility 0s linear 160ms;
+  }
+  ${toolPanel}[data-sidebar-right-open] :is([data-dockkit-host="dock"], [data-dockkit-empty], [data-dockkit-divider]) {
+    opacity: 1; transition: transform 160ms var(--mui-card-ease), opacity 160ms var(--mui-card-ease);
+  }
+  @starting-style {
+    ${toolPanel}[data-sidebar-right-opening] :is([data-dockkit-host="dock"], [data-dockkit-empty], [data-dockkit-divider]) { opacity: 0; }
+  }
 }
 @keyframes mui-tool-enter { from { opacity: .25; } }
-@keyframes mui-guide-enter { from { translate: 0 4px; } }
 @media (prefers-reduced-motion: reduce) {
   ${utilities}, ${utilities} svg, ${guide} ${guideRow}::before, ${guide} ${guideRow}::after,
   ${guide} .p2k40q_moreAnchor .p2k40q_entry::after { transition: none; }
@@ -1133,23 +1196,15 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
   cursor: grabbing;
 }
 [data-shortcut-modal="settings"] > [class*="_header"] button { cursor: pointer; }
-/* ---- Motion layer (accumulated) -------------------------------------------------
-   Two surfaces felt abrupt: popover cards popped with only a fade, and the sidebars
-   changed width on mixed timings. Keep the host's timing model but give cards a short
-   rise and pull the sidebar durations onto one curve. Every rule below is scoped to
-   stable data-* attributes (not the hashed class names) and gated to
-   prefers-reduced-motion: no-preference so reduced-motion users keep instant
-   transitions. See 20-Projects/电脑维护.md 2026-11-14. */
+/* Motion and surfaces. Match the Session panel's short horizontal entrance. */
 :root {
+  --mui-card-ease: cubic-bezier(.4, 0, .2, 1);
   --mui-ease-out: cubic-bezier(.16, 1, .3, 1);
   --mui-ease-in: cubic-bezier(.4, 0, 1, 1);
   --mui-dur-pop: 150ms;
   --mui-dur-panel: 220ms;
   --mui-dur-collapse: 200ms;
 }
-:root :is([data-menu-material="translucent"], [data-menu-backing], .minimalui-popup[role="dialog"]) { border-radius:12px; }
-:root :is([data-menu-material="translucent"], .minimalui-popup[role="dialog"]) { box-shadow:var(--dsw-elevation-prominent,var(--dsw-elevation-panel)); }
-:root [data-menu-material] :is([role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]) { border-radius:8px; }
 :root :is(._1KfHza_actions,.BfLV8a_actions) { gap:4px; }
 :root :is(._1KfHza_actions,.BfLV8a_actions) button { border-radius:8px; }
 :root :is(._1KfHza_actions,.BfLV8a_actions) button:is(:enabled:hover,:focus-visible,[aria-expanded=true]) {
@@ -1161,27 +1216,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
 @media (prefers-reduced-motion: reduce) {
   :root { --mui-dur-panel: 0ms; }
   ${wideNav} .GAkraW_root:not(.GAkraW_rail) :is(.GAkraW_headerActions, .GAkraW_search, .wnFoaW_arrow) { transition: none; }
-}
-/* Popover / menu cards: the host fades the children of [data-menu-phase=enter] > *;
-   layer a small rise + settle so the menu lands instead of flashing. We target the
-   data attribute rather than the hashed surface class (the hash suffix changes). */
-@media (prefers-reduced-motion: no-preference) {
-  [data-menu-phase="enter"] > * {
-    animation: mui-pop-in var(--mui-dur-pop) var(--mui-ease-out) both !important;
-    transform-origin: top center;
-  }
-  [data-menu-phase="dismiss"] > *,
-  [data-menu-phase="replace"] > * {
-    animation: mui-pop-out 110ms var(--mui-ease-in) both !important;
-  }
-}
-@keyframes mui-pop-in {
-  from { opacity: 0; transform: translateY(-3px) scale(.985); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes mui-pop-out {
-  from { opacity: 1; transform: none; }
-  to   { opacity: 0; transform: translateY(-2px) scale(.99); }
 }
 /* Sidebars: the host animates the left frame's grid columns and the right
    (dsh-better-sidebar) panels through these shared duration/ease variables. Rescoping
@@ -1297,6 +1331,18 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         editLabel: '编辑这条输入',
         foldOpen: '展开文件列表', foldClose: '收起文件列表',
         themeToLight: '切换到亮色', themeToDark: '切换到暗色',
+        notifyTitle: '任务与交互通知',
+        notifyDescription: '窗口在后台时，任务结束、Agent 提问或请求权限时发送系统通知。',
+        notifyDoneTitle: '任务已完成',
+        notifyDoneBody: 'DeepSeek Harness 的任务已结束，点击返回查看。',
+        notifyQuestionTitle: 'Agent 有问题要问你',
+        notifyQuestionBody: '点击返回查看并回答。',
+        notifyPlanTitle: 'Agent 等你确认计划',
+        notifyPlanBody: '点击返回查看并确认。',
+        notifyApprovalTitle: 'Agent 需要你的授权',
+        notifyApprovalBody: '点击返回查看并处理。',
+        notifyDenied: '系统未允许通知，请在系统设置中允许 DeepSeek Harness 发送通知。',
+        notifyUnsupported: '当前环境不支持系统通知。',
       },
       en: {
         guideWorkspace: 'Workspace', guideDevelopment: 'Development', guideOther: 'Extensions',
@@ -1315,6 +1361,18 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         editLabel: 'Edit this message',
         foldOpen: 'Show changed files', foldClose: 'Hide changed files',
         themeToLight: 'Switch to light', themeToDark: 'Switch to dark',
+        notifyTitle: 'Task and prompt notifications',
+        notifyDescription: 'Send a system notification when a task finishes or the agent asks a question or requests permission while the window is in the background.',
+        notifyDoneTitle: 'Task complete',
+        notifyDoneBody: 'The DeepSeek Harness task has finished. Click to return.',
+        notifyQuestionTitle: 'The agent has a question',
+        notifyQuestionBody: 'Click to return and answer.',
+        notifyPlanTitle: 'The agent is waiting for your plan review',
+        notifyPlanBody: 'Click to return and review.',
+        notifyApprovalTitle: 'The agent needs your approval',
+        notifyApprovalBody: 'Click to return and review.',
+        notifyDenied: 'Notifications are blocked. Allow DeepSeek Harness notifications in your system settings.',
+        notifyUnsupported: 'System notifications are not supported in this environment.',
       },
     };
     // Same disjoint billing buckets and projected context estimate as the native pills.
@@ -2138,6 +2196,191 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         title: label || undefined,
         onClick: () => setTheme(dark ? 'light' : 'dark'),
       }, dark ? themeGlyphs().sun : themeGlyphs().moon);
+    }
+    // The desktop shell has no built-in "task finished" notice. This opt-out setting is
+    // stored in a host-wide cookie so it survives the desktop's changing localhost port;
+    // localStorage is only a fallback. A notification is sent when a mounted session's
+    // running marker disappears while the window is hidden or unfocused. The host keeps
+    // that marker with data-holding after a turn ends (until the actions row replaces it),
+    // so a holding marker is already finished and must never notify again.
+    const NOTIFY_COOKIE = 'minimal_ui_task_notify';
+    function readNotifyPreference(doc) {
+      try {
+        const match = String(doc?.cookie || '').match(/(?:^|;\s*)minimal_ui_task_notify=(1|0)(?:;|$)/);
+        if (match) return match[1] === '1';
+      } catch (error) {}
+      try {
+        const stored = doc?.defaultView?.localStorage?.getItem(NOTIFY_COOKIE);
+        if (stored === '1') return true;
+        if (stored === '0') return false;
+      } catch (error) {}
+      return true;
+    }
+    function writeNotifyPreference(doc, enabled) {
+      const value = enabled ? '1' : '0';
+      try { doc.cookie = NOTIFY_COOKIE + '=' + value + '; Max-Age=31536000; Path=/; SameSite=Lax'; } catch (error) {}
+      try { doc.defaultView?.localStorage?.setItem(NOTIFY_COOKIE, value); } catch (error) {}
+    }
+    function notifyText(doc, key) {
+      const lang = String(doc?.documentElement?.lang || doc?.defaultView?.navigator?.language || '').toLowerCase();
+      return dictionaries[lang.startsWith('en') ? 'en' : 'zh'][key];
+    }
+    function notificationPermission(win) {
+      try {
+        const N = win && win.Notification;
+        return typeof N === 'function' && typeof N.permission === 'string' ? N.permission : 'unsupported';
+      } catch (error) {
+        return 'unsupported';
+      }
+    }
+    const NOTIFY_KINDS = {
+      done: ['notifyDoneTitle', 'notifyDoneBody', 'minimal-ui-task-complete'],
+      question: ['notifyQuestionTitle', 'notifyQuestionBody', 'minimal-ui-agent-question'],
+      plan: ['notifyPlanTitle', 'notifyPlanBody', 'minimal-ui-agent-plan'],
+      approval: ['notifyApprovalTitle', 'notifyApprovalBody', 'minimal-ui-agent-approval'],
+    };
+    function sendTaskNotification(doc, kind) {
+      try {
+        if (!readNotifyPreference(doc)) return false;
+        const win = doc.defaultView;
+        const N = win && win.Notification;
+        if (typeof N !== 'function' || N.permission !== 'granted') return false;
+        const text = NOTIFY_KINDS[kind] || NOTIFY_KINDS.done;
+        const notice = new N(notifyText(doc, text[0]), {
+          body: notifyText(doc, text[1]),
+          tag: text[2],
+        });
+        if (notice && typeof notice === 'object') {
+          notice.onclick = () => {
+            try { win.focus(); } catch (error) {}
+            try { notice.close(); } catch (error) {}
+          };
+        }
+        return true;
+      } catch (error) {
+        return false;
+      }
+    }
+    function installTaskNotifications(doc) {
+      const win = doc && doc.defaultView;
+      if (!win || !doc.documentElement) return () => {};
+      const active = new Map();
+      const seenCards = new Set();
+      const CARD_SELECTOR = '[data-question-key],[data-plan-review-key],[data-approval-key]';
+      let primed = false;
+      const isRunning = (node) => node?.nodeType === 1 && node.hasAttribute('data-chat-running')
+        && !node.hasAttribute('data-holding') && node.getAttribute('aria-hidden') !== 'true';
+      const cardKind = (node) => {
+        if (node.hasAttribute('data-question-key')) return ['question', node.getAttribute('data-question-key')];
+        if (node.hasAttribute('data-plan-review-key')) return ['plan', node.getAttribute('data-plan-review-key')];
+        if (node.hasAttribute('data-approval-key')) return ['approval', node.getAttribute('data-approval-key')];
+        return null;
+      };
+      const hasPendingCard = (scope) => {
+        try { return scope.querySelector(CARD_SELECTOR) !== null; } catch (error) { return false; }
+      };
+      const scan = () => {
+        const next = new Map();
+        for (const node of doc.querySelectorAll('[data-chat-running]')) {
+          if (!isRunning(node)) continue;
+          const scope = node.closest('[data-conversation-session]') || doc.body;
+          next.set(scope, (next.get(scope) || 0) + 1);
+        }
+        for (const node of doc.querySelectorAll(CARD_SELECTOR)) {
+          const info = cardKind(node);
+          if (!info) continue;
+          const token = info[1] ? info[0] + ':' + info[1] : node;
+          if (seenCards.has(token)) continue;
+          seenCards.add(token);
+          if (primed && (doc.visibilityState !== 'visible' || !doc.hasFocus())) sendTaskNotification(doc, info[0]);
+        }
+        for (const [scope, count] of active) {
+          if (count > 0 && !next.has(scope) && scope.isConnected) {
+            if (hasPendingCard(scope)) continue;
+            if (doc.visibilityState !== 'visible' || !doc.hasFocus()) sendTaskNotification(doc, 'done');
+          }
+        }
+        active.clear();
+        for (const [scope, count] of next) active.set(scope, count);
+        primed = true;
+      };
+      const touchesNotice = (node) => node?.nodeType === 1
+        && (node.matches?.('[data-chat-running]') || !!node.querySelector?.('[data-chat-running]')
+          || node.matches?.(CARD_SELECTOR) || !!node.querySelector?.(CARD_SELECTOR));
+      const observer = new win.MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type === 'attributes') {
+            if (record.attributeName === 'data-chat-running' || record.attributeName === 'data-question-key'
+              || record.attributeName === 'data-plan-review-key' || record.attributeName === 'data-approval-key'
+              || record.target?.matches?.('[data-chat-running]') || record.target?.matches?.(CARD_SELECTOR)) {
+              scan();
+              return;
+            }
+          } else if (record.type === 'childList') {
+            for (const node of record.addedNodes) if (touchesNotice(node)) { scan(); return; }
+            for (const node of record.removedNodes) if (touchesNotice(node)) { scan(); return; }
+          }
+        }
+      });
+      observer.observe(doc.documentElement, {
+        childList: true, subtree: true, attributes: true,
+        attributeFilter: ['data-chat-running', 'data-holding', 'aria-hidden',
+          'data-question-key', 'data-plan-review-key', 'data-approval-key'],
+      });
+      scan();
+      return () => observer.disconnect();
+    }
+    function TaskNotifySetting({ t }) {
+      const win = typeof window !== 'undefined' ? window : null;
+      const [enabled, setEnabled] = React.useState(() => readNotifyPreference(document));
+      const [permission, setPermission] = React.useState(() => notificationPermission(win));
+      React.useEffect(() => {
+        if (!win) return undefined;
+        const refresh = () => setPermission(notificationPermission(win));
+        win.addEventListener('focus', refresh);
+        return () => win.removeEventListener('focus', refresh);
+      }, [win]);
+      const checked = permission === 'granted' && enabled;
+      const disabled = permission === 'denied' || permission === 'unsupported';
+      const change = (next) => {
+        if (next && permission === 'default') {
+          try {
+            const result = win.Notification.requestPermission();
+            Promise.resolve(result).then((value) => {
+              setPermission(value);
+              if (value === 'granted') {
+                writeNotifyPreference(document, true);
+                setEnabled(true);
+              }
+            }).catch(() => setPermission(notificationPermission(win)));
+          } catch (error) {
+            setPermission(notificationPermission(win));
+          }
+          return;
+        }
+        if (next && permission !== 'granted') return;
+        writeNotifyPreference(document, next);
+        setEnabled(next);
+      };
+      const hint = permission === 'denied' ? t('notifyDenied')
+        : permission === 'unsupported' ? t('notifyUnsupported') : null;
+      const HostSwitch = ensureHostIcons()?.Switch;
+      const usableHostSwitch = HostSwitch && (typeof HostSwitch === 'function' || HostSwitch.$$typeof) ? HostSwitch : null;
+      const control = usableHostSwitch
+        ? React.createElement(usableHostSwitch, { checked, disabled, label: t('notifyTitle'), onChange: change })
+        : React.createElement('button', {
+            type: 'button', role: 'switch', 'aria-checked': checked, 'aria-label': t('notifyTitle'),
+            disabled, className: 'minimalui-notify-switch' + (checked ? ' is-on' : ''),
+            onClick: () => change(!checked),
+          }, React.createElement('span', { className: 'minimalui-notify-thumb', 'aria-hidden': 'true' }));
+      return React.createElement('div', { className: 'minimalui-notify-row', 'data-minimal-ui-notify': '' },
+        React.createElement('div', { className: 'minimalui-notify-text' },
+          React.createElement('div', { className: 'minimalui-notify-title' }, t('notifyTitle')),
+          React.createElement('div', { className: 'minimalui-notify-desc' }, t('notifyDescription')),
+          hint ? React.createElement('div', { className: 'minimalui-notify-hint', role: 'alert' }, hint) : null,
+        ),
+        control,
+      );
     }
     // The shipped settings dialog is a fixed, flex-centred panel, so it cannot be moved.
     // This adds a window-style drag: grab the top strip (title + header row) and the panel
@@ -3455,6 +3698,18 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       ${prose} .md-code-block:not(:hover,:focus-within) [data-code-block-banner] button:not([aria-pressed]) { opacity:0; }
     }
     @media print { [data-mui-read] { display:none !important; } ${prose} [data-code-block-content][data-mui-code-fold] { max-height:none; mask:none; } }
+    .minimalui-notify-row { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:16px 0; border-bottom:0.5px solid var(--dsw-alias-border-l2); }
+    .minimalui-notify-text { min-width:0; }
+    .minimalui-notify-title { color:var(--dsw-alias-label-primary); font-size:14px; line-height:20px; }
+    .minimalui-notify-desc { margin-top:4px; color:var(--dsw-alias-label-secondary); font-size:12px; line-height:18px; }
+    .minimalui-notify-hint { margin-top:4px; color:var(--dsw-alias-state-error-primary,var(--dsw-alias-label-secondary)); font-size:12px; line-height:18px; }
+    .minimalui-notify-switch { position:relative; flex:none; box-sizing:border-box; width:36px; height:20px; padding:0; border:1px solid var(--dsw-alias-border-l3,var(--dsw-alias-border-l2)); border-radius:10px; background:var(--dsw-alias-interactive-bg-hover); cursor:pointer; transition:background 140ms ease,border-color 140ms ease; }
+    .minimalui-notify-switch.is-on { background:var(--dsw-alias-state-business-primary,#4d6bfe); border-color:transparent; }
+    .minimalui-notify-switch:disabled { opacity:.45; cursor:not-allowed; }
+    .minimalui-notify-switch:focus-visible { outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary)); outline-offset:2px; }
+    .minimalui-notify-thumb { position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.2); transition:transform 140ms ease; }
+    .minimalui-notify-switch.is-on .minimalui-notify-thumb { transform:translateX(16px); }
+    @media (prefers-reduced-motion:reduce) { .minimalui-notify-switch,.minimalui-notify-thumb { transition:none; } }
     `;
   doc.head.appendChild(style);
           const zh = () => /^zh/i.test(doc.documentElement.lang || win.navigator.language);
@@ -4615,6 +4870,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         ctx.effect(() => installInputMotion(document));
         ctx.effect(() => installReadProcess(document));
         ctx.effect(() => installReadTabs(document));
+        ctx.effect(() => installTaskNotifications(document));
         // Both sidebars open at their narrowest allowed width, and the resize handles
         // stay live: only the layout store's untouched startup values are replaced.
         ctx.effect(() => {
@@ -4689,6 +4945,10 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay', id: 'local-minimal-ui', order: -100, locale: statsNamespace,
         }, NavigationUI));
+        ctx.slots.inject('settings.general.group.notifications.item', () => ctx.slots.register({
+          name: 'settings.general.group.notifications.item', id: 'local-minimal-ui-task-notify', order: 10,
+          locale: statsNamespace,
+        }, TaskNotifySetting));
         bootMark('step:6-stats-cell');
         ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
           name: 'conversation.input.right', id: 'local-minimal-ui-stats', order: 100,
