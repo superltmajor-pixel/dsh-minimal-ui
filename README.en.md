@@ -177,3 +177,5 @@ See [CHANGELOG.md](https://github.com/superltmajor-pixel/dsh-minimal-ui/blob/mai
 ## License
 
 This project is released under the [MIT License](LICENSE). The host software, system fonts, and other independent components it uses at runtime keep their own licenses; this repository does not distribute system fonts.
+
+[![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)
