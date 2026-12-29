@@ -80,7 +80,12 @@ assert.equal(/minimal-ui-beacon/.test(source), false, 'debug beacon must stay ou
 
 const registered = [];
 const disposers = [];
+let mountStatus;
 const ctx = {
+  inject: (services, fn) => {
+    assert.deepEqual([...services], ['uiSession', 'uiSession:sessionStatus']);
+    mountStatus = fn;
+  },
   effect: (fn) => { const dispose = fn(); if (typeof dispose === 'function') disposers.push(dispose); },
   on: () => () => {},
   reflect: { get: () => undefined },
@@ -97,6 +102,21 @@ const ctx = {
 };
 
 plugin.apply(ctx);
+assert.equal(typeof mountStatus, 'function');
+let subscribed = false;
+const releaseStatus = [];
+document.defaultView = {};
+document.documentElement = {};
+mountStatus({
+  effect: fn => releaseStatus.push(fn()),
+  uiSession: { sessionStatus: {
+    getSnapshot: () => new Map(),
+    subscribe: () => { subscribed = true; return () => { subscribed = false; }; },
+  } },
+});
+assert.equal(subscribed, true, 'late session-status activation attaches notifications');
+releaseStatus.forEach(dispose => dispose());
+assert.equal(subscribed, false, 'status service disposal detaches notifications');
 
 assert.ok(registered.includes('shell.overlay'), 'overlay style cell must register');
 assert.ok(registered.includes('sidebar.footer.action#local-minimal-ui-theme-toggle'), 'theme cell must register');

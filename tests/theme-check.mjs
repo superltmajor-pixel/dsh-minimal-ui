@@ -119,20 +119,19 @@ assert.equal(seatOffset(trigger, 100, 0), 11);
 assert.equal(seatOffset({ top: 104, height: 52 }, 100, 28), 16);
 
 
-// Host icons: when the primitives module resolves, the button renders the official glyph
-// instead of the hand-drawn SVG, still one glyph and still 16px.
-const HostIcon = () => ({ type: 'host-icon' });
-const host = vm.runInNewContext(
+// Drawn SVG glyphs are bundled locally: no host primitives module is required at render time.
+let requiredModule = null;
+const local = vm.runInNewContext(
   slice + '\n({ ThemeToggle, setScheme: (next) => { resolvedScheme = next; } })',
-  { ...context, require: () => ({ IconLightOutlineMedium: HostIcon, IconDarkOutlineMedium: HostIcon }) },
+  { ...context, require: (name) => { requiredModule = name; return {}; } },
 );
-host.setScheme('light');
-const hostLight = host.ThemeToggle({ t, setTheme });
-assert.equal(hostLight.children.type, HostIcon, 'light renders the official moon glyph');
-assert.equal(hostLight.children.props.size, 16, 'official glyph stays at 16px');
-host.setScheme('dark');
-const hostDark = host.ThemeToggle({ t, setTheme });
-assert.equal(hostDark.children.type, HostIcon, 'dark renders the official sun glyph');
-assert.equal(hostDark.children.props.size, 16);
+local.setScheme('light');
+const localLight = local.ThemeToggle({ t, setTheme });
+assert.equal(localLight.children.type, 'svg', 'light renders the local moon svg');
+assert.equal(localLight.children.props.viewBox, '0 0 24 24');
+local.setScheme('dark');
+const localDark = local.ThemeToggle({ t, setTheme });
+assert.equal(localDark.children.type, 'svg', 'dark renders the local sun svg');
+assert.equal(requiredModule, null, 'theme toggle never requires a host Client package');
 
-console.log('Theme cell registration, wrapper-aware seat lookup, official glyph swap, reverse toggle and label fallback: passed.');
+console.log('Theme cell registration, wrapper-aware seat lookup, local glyphs without private module require, reverse toggle and label fallback: passed.');

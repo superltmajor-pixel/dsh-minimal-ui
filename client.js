@@ -1,14 +1,8 @@
 window.__ModuleLoader__.load({
   id: 'dsh-minimal-ui',
   factory(require) {
-const pluginVersion = '0.11.18';
-    // Keep initialization failures visible without logging ordinary renders or activations.
-    const bootMark = (tag, extra) => {
-      try {
-        if (!tag.startsWith('apply:throw ')) return;
-        console.error('[minimal-ui ' + pluginVersion + '] ' + tag + (extra === void 0 ? '' : ' -> ' + String(extra)));
-      } catch (error) {}
-    };
+    const pluginVersion = '0.11.19';
+
     const describeError = (error) => {
       try {
         const lines = String(error && error.stack ? error.stack : error).split(String.fromCharCode(10));
@@ -27,10 +21,7 @@ const pluginVersion = '0.11.18';
         return void 0;
       }
     };
-    bootMark('factory:enter');
-    try { globalThis.__minimalUiMark = bootMark; } catch (error) {}
     const React = require('react');
-    bootMark('factory:react', typeof React);
     // The permission picker uses the same SVG in its trigger and its portalled menu.
     // Match a distinct native path so custom presets and unrelated menu icons stay intact.
     const permissionIcons = [
@@ -72,10 +63,7 @@ const pluginVersion = '0.11.18';
     const fullscreenMask = headerMask('<path d="M3 7.2V4.4A1.4 1.4 0 0 1 4.4 3H7.2M12.8 3h2.8A1.4 1.4 0 0 1 17 4.4v2.8M17 12.8v2.8a1.4 1.4 0 0 1-1.4 1.4h-2.8M7.2 17H4.4A1.4 1.4 0 0 1 3 15.6v-2.8"/>');
     const exitFullscreenMask = headerMask('<path d="M7.2 3v2.8A1.4 1.4 0 0 1 5.8 7.2H3M12.8 3v2.8A1.4 1.4 0 0 0 14.2 7.2H17M17 12.8h-2.8A1.4 1.4 0 0 0 12.8 14.2V17M3 12.8h2.8A1.4 1.4 0 0 1 7.2 14.2V17"/>');
     const titleControls = ':is(.an3WzG_headerUtilities button:is([data-context-menu-trigger],[data-session-panel-toggle]), [data-conversation-header-corner] button[data-sidebar-right-expand], [data-dockkit-strip-chrome] button:is([data-dockkit-split-button],[data-sidebar-right-mode],[data-sidebar-right-toggle]))';
-    const teamMask = iconMask('<circle cx="7.4" cy="6.45" r="3.2"/><path d="M1.8 16.65v-.75c0-2.35 2.5-4.05 5.6-4.05s5.6 1.7 5.6 4.05v.75M13.35 3.6a3.1 3.1 0 0 1 0 5.85m1.95 2.75c1.95.6 2.95 2 2.95 3.7v.75"/>');
-    const jobsMask = iconMask('<path d="m9.05 2.7-6.6 3.25a.85.85 0 0 0 0 1.55l6.6 3.25a2.2 2.2 0 0 0 1.9 0l6.6-3.25a.85.85 0 0 0 0-1.55l-6.6-3.25a2.2 2.2 0 0 0-1.9 0ZM2 10.55l7.05 3.5a2.2 2.2 0 0 0 1.9 0l7.05-3.5M2 14l7.05 3.5a2.2 2.2 0 0 0 1.9 0L18 14"/>');
-    const headerButton = '.an3WzG_headerActions button:has(> :is([data-subagent-count], [data-job-count]))';
-    const actionButton = `:is(.GRgSLq_modes ._86kJGG_trigger, .minimalui-stat, ${headerButton})`;
+    const actionButton = ':is(.GRgSLq_modes ._86kJGG_trigger, .minimalui-stat)';
     const knownPermissionIcon = `:is(${permissionIconRules.map(({ selector }) => selector).join(', ')})`;
     const foldableTools = '.GRgSLq_tools > :not([hidden], .GRgSLq_add, :has(.GRgSLq_add))';
     const activeComposerSeat = ':is([data-phase="active"], .an3WzG_embeddedBody[data-content-phase="active"]) [data-composer-seat]:not([data-ann-expanded-composer]):has(.an3WzG_composerStack .GRgSLq_root)';
@@ -110,7 +98,7 @@ const pluginVersion = '0.11.18';
     const workspaceCell = '.p2k40q_entryCell:has([data-sidebar-right-guide-entry="files"], [data-sidebar-right-guide-entry="forge-panel"])';
     const devCell = '.p2k40q_entryCell:has([data-sidebar-right-guide-entry="terminal"], [data-sidebar-right-guide-entry="browser"])';
     const otherCell = `.p2k40q_entryCell:not(${workspaceCell}, ${devCell})`;
-    const utilities = '.an3WzG_headerUtilities :is(.an3WzG_headerMenuButton, button[data-context-menu-trigger], .dsh-task-trigger)';
+    const utilities = '.an3WzG_headerUtilities :is(button[data-context-menu-trigger], .dsh-task-trigger)';
     const css = `
 /* Typography: keep the crisp Segoe UI for Latin, swap the heavy Microsoft YaHei for
    the locally installed Noto Sans SC, and lift the body/code size a notch. The host
@@ -1055,37 +1043,11 @@ ${titleControls}[data-sidebar-right-toggle] svg {
   width:20px; height:20px; background-color:currentColor; mask:var(--mui-glyph) center/contain no-repeat;
   & > * { visibility:hidden; }
 }
-${headerButton} {
-  box-sizing: border-box; min-width: 28px; height: 28px; justify-content: center;
-  gap: 4px; padding: 0 5px; font-variant-numeric: tabular-nums;
-}
-${headerButton} > .rezYhW_activitySlot { --minimalui-header-icon: ${teamMask}; }
-${headerButton} > .Ag-ohG_activitySlot { --minimalui-header-icon: ${jobsMask}; }
-${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot) {
-  position: relative; flex: none; width: 18px; height: 18px;
-}
-.an3WzG_headerActions .dscfja_label > .dscfja_icon,
-${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot) > * { display: none; }
-.an3WzG_headerActions .dscfja_label:has(> .dscfja_icon)::before,
-${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot)::before {
+.an3WzG_headerActions .dscfja_label > .dscfja_icon { display: none; }
+.an3WzG_headerActions .dscfja_label:has(> .dscfja_icon)::before {
   content: ''; display: block; flex: none; width: 18px; height: 18px;
   background-color: currentColor; mask: var(--minimalui-header-icon) center / contain no-repeat;
 }
-/* The host uses the count's display value to decide whether hovering opens the menu.
-   Keep the localized string in place and let the compact rule hide it as usual. */
-${headerButton} > [data-minimalui-count] { font-size: 0; line-height: 0; }
-${headerButton} > [data-minimalui-count]::before {
-  content: attr(data-minimalui-count); font-size: 12px; font-weight: 500; line-height: 16px;
-}
-${headerButton}:has(> [data-minimalui-count="0"]) { gap: 0; }
-${headerButton} > [data-minimalui-count="0"]::before { content: none; }
-/* The host only mounts its compact glyph class when work is running. */
-${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot):has(> :is(.Ag-ohG_compactIcon, .rezYhW_compactIcon))::after {
-  content: ''; position: absolute; right: -1px; top: -1px; width: 5px; height: 5px;
-  background-color: var(--dsw-alias-state-business-primary); border-radius: 50%;
-  box-shadow: 0 0 0 1.5px var(--dsw-alias-bg-base);
-}
-@keyframes minimalui-activity { 50% { opacity: .55; } }
 ${actionButton} {
   border-radius: var(--dsw-radius-sm); background: transparent;
   transition: color 120ms ease, background-color 120ms ease;
@@ -1101,24 +1063,17 @@ ${actionButton}:focus-visible {
 ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-state-warn-primary); }
 .GRgSLq_modes ._86kJGG_trigger:disabled ._86kJGG_triggerIcon { color: inherit; }
 @media (prefers-reduced-motion: no-preference) {
-  ${headerButton} > .Ag-ohG_activitySlot:has(> .Ag-ohG_compactIcon)::after {
-    animation: minimalui-activity 2.2s ease-in-out infinite;
-  }
-  ${actionButton} > :is(svg, ._86kJGG_triggerIcon, .rezYhW_activitySlot, .Ag-ohG_activitySlot) {
+  ${actionButton} > :is(svg, ._86kJGG_triggerIcon) {
     transition: scale 110ms ease;
   }
-  ${actionButton}:enabled:active > :is(svg, ._86kJGG_triggerIcon, .rezYhW_activitySlot, .Ag-ohG_activitySlot) { scale: .91; }
+  ${actionButton}:enabled:active > :is(svg, ._86kJGG_triggerIcon) { scale: .91; }
 }
 @media (prefers-reduced-motion: reduce) {
   ${actionButton} { transition: none; }
 }
 @media (forced-colors: active) {
-  .an3WzG_headerActions .dscfja_label::before,
-  ${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot)::before {
+  .an3WzG_headerActions .dscfja_label::before {
     forced-color-adjust: none; background-color: ButtonText;
-  }
-  ${headerButton} > :is(.rezYhW_activitySlot, .Ag-ohG_activitySlot)::after {
-    forced-color-adjust: none; background-color: Highlight; outline: 1px solid Canvas;
   }
 }
 .an3WzG_tabs { margin-top: 6px; }
@@ -1329,6 +1284,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         todoStatusCompleted: '已完成',
         todoStatusInProgress: '进行中', todoStatusPending: '待处理',
         editLabel: '编辑这条输入',
+        editDraftBusy: '草稿非空，清空后可编辑旧输入',
         foldOpen: '展开文件列表', foldClose: '收起文件列表',
         themeToLight: '切换到亮色', themeToDark: '切换到暗色',
         notifyTitle: '任务与交互通知',
@@ -1359,6 +1315,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         todoStatusCompleted: 'Completed',
         todoStatusInProgress: 'In progress', todoStatusPending: 'Pending',
         editLabel: 'Edit this message',
+        editDraftBusy: 'Draft is not empty; clear it to edit this message',
         foldOpen: 'Show changed files', foldClose: 'Hide changed files',
         themeToLight: 'Switch to light', themeToDark: 'Switch to dark',
         notifyTitle: 'Task and prompt notifications',
@@ -1566,7 +1523,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       if (todos.length === 0) return null;
       const panel = h(TodoProgress, { key: JSON.stringify(todos.map(item => item.content)), todos, t, target });
       return h(React.Fragment, null, h('span', { ref:anchor, hidden:true, 'data-minimalui-todo-owner':'' }),
-        target ? require('react-dom').createPortal(panel, target) : target === null ? null : panel);
+        target ? require('react-dom').createPortal(panel, target) : panel);
     }
     function TodoElapsed({ target }) {
       const [elapsed, setElapsed] = React.useState('');
@@ -1632,122 +1589,73 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
               : h('circle', { cx:8, cy:8, r:4, fill:item.status === 'in_progress' ? 'currentColor' : 'none' })),
           h('span', null, item.content)))));
     }
-    // The host has no slot inside a user message's action row, so the affordance is
-    // injected beside the copy button of the last message, and only when that turn
-    // ended without a reply or stopped early. The shipped class supplies the styling.
-    function EditAffordance({ useChat, inputActions, t }) {
-      const h = React.createElement;
-      const chat = useChat((state) => state);
-      const turns = chat?.timeline?.turns;
-      const list = turns && typeof turns.values === 'function' ? [...turns.values()] : [];
+    // Use the host's per-message actions slot instead of injecting a button into DOM rows.
+    // Editing never overwrites an existing draft: the action is disabled until the draft is empty.
+    // All message rows share one result per immutable chat snapshot.
+    const editableByChat = new WeakMap();
+    function editableMessage(chat) {
+      if (!chat?.order || !chat.nodes) return null;
+      if (!editableByChat.has(chat)) editableByChat.set(chat, findEditableMessage(chat));
+      return editableByChat.get(chat);
+    }
+    function findEditableMessage(chat) {
+      let user;
+      let unreplied = true;
+      for (let i = chat.order.length - 1; i >= 0; i--) {
+        const node = chat.nodes.get(chat.order[i]);
+        if (!node) continue;
+        if (node.kind === 'steering') return null;
+        if (node.kind === 'user') { user = node; break; }
+        if (node.visibility !== 'hidden') unreplied = false;
+      }
+      if (!user?.data?.messageId) return null;
+      const list = chat?.timeline?.turns && typeof chat.timeline.turns.values === 'function' ? [...chat.timeline.turns.values()] : [];
       const seq = (turn) => turn?.end?.seq ?? turn?.start?.seq ?? -1;
       const last = list.length === 0 ? null : list.reduce((a, b) => (seq(b) >= seq(a) ? b : a));
       const reason = last?.end?.data?.reason?.kind;
-      // A Turn without an end and still open is generating; a stopped or failed Turn keeps its end.
       const live = list.some((turn) => turn && turn.status === 'open' && !turn.end);
-      const offer = !live && (reason === 'aborted' || reason === 'interrupted'
-        || reason === 'error');
-      const latest = React.useRef({ offer, inputActions, t });
-      latest.current = { offer, inputActions, t };
+      const offer = !live && (reason === 'aborted' || reason === 'interrupted' || reason === 'error');
+      if (!offer && !unreplied) return null;
+      const value = (user.data.content ?? []).filter((block) => block?.type === 'text').map((block) => block.text).join('\n').trim();
+      return value ? { id: user.data.messageId, value } : null;
+    }
+    function EditAffordance({ messageId, useChat, useInput, inputActions, t }) {
+      const h = React.createElement;
+      const value = useChat(state => {
+        const candidate = editableMessage(state);
+        return candidate?.id === messageId ? candidate?.value : null;
+      });
+      // Keep other rows stable while typing. RC2 checks the revision again at click time.
+      const revision = useInput(state => !value || !state || state.draft?.length || state.attachmentIds?.length
+        || (state.phase && state.phase !== 'plain') ? null : state.draftRev);
+      if (!value) return null;
+      const busy = revision == null || typeof inputActions?.insertText !== 'function';
+      const label = t(busy ? 'editDraftBusy' : 'editLabel');
+      const icon = h('svg', { viewBox: '0 0 16 16', width: 14, height: 14, fill: 'none', stroke: 'currentColor',
+        strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true },
+        h('path', { d: 'M11.1 2.9l2 2-7.3 7.3-2.7.7.7-2.7 7.3-7.3z' }));
+      return h('button', { type: 'button', className: '_1KfHza_action minimalui-edit', title: label, 'aria-label': label,
+        disabled: busy, 'data-minimal-ui-edit': '',
+        onClick: () => {
+          if (!busy) inputActions.insertText(value, { start: 0, end: 0, draftRev: revision });
+        } }, icon);
+    }
+    // The shipped edited-files card only folds beyond four rows. This starts as the
+    // header alone and reuses the host's own expand state so every row can be reached.
+    function ChangesFold({ t, useChat }) {
       const anchor = React.useRef(null);
+      const latest = React.useRef({ t });
+      latest.current = { t };
       const resync = React.useRef(null);
-      // Read the current session's native results without putting command lines in markup.
+      const chat = useChat((state) => state);
       React.useLayoutEffect(() => {
         const scope = anchor.current?.closest('[data-conversation-session]');
-        if (!scope || !chat?.nodes?.get) return;
+        if (!scope || !chat?.nodes?.get) return undefined;
         const snapshots = installReadProcess.snapshots ??= new WeakMap();
         snapshots.set(scope, chat.nodes);
         installReadProcess.refresh?.(scope);
         return () => { if (snapshots.get(scope) === chat.nodes) snapshots.delete(scope); };
       }, [chat?.nodes]);
-      React.useEffect(() => {
-        let pending = 0;
-        let mounted = null;
-        // Scope every DOM query to this instance's own conversation so a second
-        // mounted session cannot supply the row, the draft target, or the focus.
-        const scope = () => anchor.current?.closest('[data-conversation-session]') ?? null;
-        const text = (row) => [...row.children]
-          .filter((node) => !node.classList.contains('_1KfHza_actions'))
-          .map((node) => node.innerText).join('').trim();
-        function remove() {
-          if (!mounted) return;
-          mounted.button.remove();
-          mounted = null;
-        }
-        function build(row) {
-          const label = latest.current.t('editLabel');
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = '_1KfHza_action minimalui-edit';
-          button.dataset.minimalUiEdit = '';
-          button.title = label;
-          button.setAttribute('aria-label', label);
-          button.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none"'
-            + ' stroke="currentColor" stroke-width="1.6" stroke-linecap="round"'
-            + ' stroke-linejoin="round" aria-hidden="true">'
-            + '<path d="M11.1 2.9l2 2-7.3 7.3-2.7.7.7-2.7 7.3-7.3z"/></svg>';
-          button.addEventListener('click', () => {
-            const value = text(row);
-            if (!value) return;
-            latest.current.inputActions?.setDraft?.(value);
-            requestAnimationFrame(() => scope()?.querySelector('.GRgSLq_input')?.focus());
-          });
-          return button;
-        }
-        // A prompt with nothing but later user/steering rows after it has no reply yet.
-        function unreplied(row) {
-          const item = row.closest('[data-chat-flow-kind]');
-          if (!item?.parentElement) return false;
-          for (let node = item.nextElementSibling; node; node = node.nextElementSibling) {
-            const kind = node.getAttribute('data-chat-flow-kind');
-            if (kind !== null && kind !== 'user' && kind !== 'steering') return false;
-          }
-          return true;
-        }
-        function sync() {
-          pending = 0;
-          const root = scope();
-          if (!root) { remove(); return; }
-          const rows = root.querySelectorAll('.LOmM4q_userRow');
-          const row = rows.length === 0 ? null : rows[rows.length - 1];
-          const actions = row?.querySelector(':scope > ._1KfHza_actions');
-          if (!actions || !(latest.current.offer || unreplied(row))) { remove(); return; }
-          if (mounted && mounted.row === row && mounted.button.isConnected) return;
-          remove();
-          const button = build(row);
-          actions.append(button);
-          mounted = { row, button };
-        }
-        function schedule() {
-          if (!pending) pending = requestAnimationFrame(sync);
-        }
-        const observer = new MutationObserver((records) => {
-          if (records.some((record) => [...record.addedNodes, ...record.removedNodes]
-            .some((node) => node.nodeType === 1))) schedule();
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-        resync.current = sync;
-        sync();
-        return () => {
-          observer.disconnect();
-          if (pending) cancelAnimationFrame(pending);
-          resync.current = null;
-          remove();
-        };
-      }, []);
-      // The observer only watches markup; offer and language changes re-run it here.
-      React.useEffect(() => { resync.current?.(); }, [offer, t]);
-      // An invisible anchor places this instance inside its own conversation subtree
-      // so DOM queries can be scoped without a session prop.
-      return h('span', { ref: anchor, hidden: true, 'data-minimalui-edit-anchor': '' });
-    }
-    // The shipped edited-files card only folds beyond four rows. This starts as the
-    // header alone and reuses the host's own expand state so every row can be reached.
-    function ChangesFold({ t }) {
-      const anchor = React.useRef(null);
-      const latest = React.useRef({ t });
-      latest.current = { t };
-      const resync = React.useRef(null);
       React.useEffect(() => {
         const root = anchor.current?.closest('[data-conversation-session]');
         if (!root) return undefined;
@@ -1823,26 +1731,17 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         'data-minimal-ui-changes-anchor': '',
       });
     }
-    // Preserve the host's localized text, accessible names, tooltips and menu triggers.
-    // Measure neither words nor digits: a translated count can occur anywhere in the label.
-    function installHeaderCounts(doc) {
-      const preset = '.an3WzG_headerActions .dscfja_label';
-      const selector = `${preset}, .an3WzG_headerActions button > :is([data-job-count], [data-subagent-count])`;
+    // Preserve the localized preset name and its native description.
+    function installPresetTitle(doc) {
+      const selector = '.an3WzG_headerActions .dscfja_label';
       const titles = new WeakMap();
-      const attr = 'data-minimalui-count';
       const sync = (node) => {
-        if (node.matches(preset)) {
-          const previous = titles.get(node);
-          const original = previous?.shown === node.title ? previous.original : node.getAttribute('title');
-          const name = node.textContent.trim();
-          const shown = name && original && !original.includes(name) ? `${name} · ${original}` : original || name;
-          titles.set(node, { original, shown });
-          if (node.title !== shown) node.title = shown;
-          return;
-        }
-        const count = node.textContent.match(/\p{Nd}+/u)?.[0];
-        if (count) node.setAttribute(attr, count);
-        else node.removeAttribute(attr);
+        const previous = titles.get(node);
+        const original = previous?.shown === node.title ? previous.original : node.getAttribute('title');
+        const name = node.textContent.trim();
+        const shown = name && original && !original.includes(name) ? `${name} · ${original}` : original || name;
+        titles.set(node, { original, shown });
+        if (node.title !== shown) node.title = shown;
       };
       const scan = (root) => {
         if (root.matches?.(selector)) sync(root);
@@ -1859,13 +1758,12 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       observer.observe(doc.body, { subtree: true, childList: true, characterData: true, attributeFilter: ['title'] });
       return () => {
         observer.disconnect();
-        doc.querySelectorAll(preset).forEach(node => {
+        doc.querySelectorAll(selector).forEach(node => {
           const saved = titles.get(node);
           if (!saved || node.title !== saved.shown) return;
           if (saved.original === null) node.removeAttribute('title');
           else node.title = saved.original;
         });
-        doc.querySelectorAll(`[${attr}]`).forEach(node => node.removeAttribute(attr));
       };
     }
     // True once the dock cell installed the controller-backed listener; the shell-level
@@ -1975,39 +1873,12 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       }, []);
       return scheme;
     }
-    // The host ships the exact light/dark glyphs the Appearance row uses in its
-    // primitives bundle. Borrow them so the sidebar button is pixel-identical to the
-    // settings surface instead of a lookalike; the hand-drawn pair stays as fallback
-    // for a host that stops exporting that module.
-    // Resolved lazily: a require or element build at module scope runs while the client
-    // boot is still wiring the module table, and anything slow there keeps this entry in
-    // 'loading', which the boot supervisor treats as a failed start.
-    let hostIcons = false;
-    let hostIconAttempts = 0;
-    function ensureHostIcons() {
-      if (hostIcons !== false) return hostIcons;
-      // Module resolution depends on boot order, so a throw means "not ready yet" rather
-      // than "absent": retry a few times instead of pinning the fallback for the session.
-      if (hostIconAttempts >= 3) return null;
-      hostIconAttempts += 1;
-      try {
-        let mod;
-        try { mod = require('@deepseek-ai/dsh-client-ui-primitives/client'); } catch { /* pre-0.3 */ }
-        mod ??= require('@deepseek-ai/dsh-client-ui-primitives');
-        if (mod) hostIcons = mod;
-      } catch (error) {
-        // keep false so the next call tries again
-      }
-      return hostIcons === false ? null : hostIcons;
-    }
     const themeIconProps = {
       viewBox: '0 0 24 24', width: 16, height: 16, fill: 'none', stroke: 'currentColor',
       strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': 'true',
     };
-    let drawnGlyphsCache = null;
-    function drawnGlyphs() {
-      if (drawnGlyphsCache !== null) return drawnGlyphsCache;
-      drawnGlyphsCache = {
+    function themeGlyphs() {
+      return {
         sun: React.createElement('svg', themeIconProps, [
           React.createElement('circle', { key: 'disc', cx: 12, cy: 12, r: 4 }),
           React.createElement('path', {
@@ -2019,27 +1890,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           React.createElement('path', { key: 'crescent', d: 'M20.4 14.3A8.6 8.6 0 1 1 9.7 3.6a6.9 6.9 0 0 0 10.7 10.7Z' }),
         ]),
       };
-      return drawnGlyphsCache;
-    }
-    let cachedSun = null;
-    let cachedMoon = null;
-    function themeGlyphs() {
-      if (cachedSun !== null && cachedMoon !== null) return { sun: cachedSun, moon: cachedMoon };
-      const icons = ensureHostIcons();
-      const pick = (name, fallback) => {
-        const Icon = icons ? icons[name] : null;
-        return typeof Icon === 'function' ? React.createElement(Icon, { size: 16 }) : fallback;
-      };
-      const drawn = drawnGlyphs();
-      const sun = pick('IconLightOutlineMedium', drawn.sun);
-      const moon = pick('IconDarkOutlineMedium', drawn.moon);
-      // Only a real host-icon result is worth freezing: a boot-time miss must not pin the
-      // drawn fallback for the rest of the session.
-      if (icons) {
-        cachedSun = sun;
-        cachedMoon = moon;
-      }
-      return { sun, moon };
     }
     // The sidebar foot stacks the action row (this cell) above the account row, and the
     // slot renderer may wrap the cell, so the seat walks up to the first ancestor whose
@@ -2181,7 +2031,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
     }
     // One glyph only: sun while dark (click goes light), moon while light (click goes dark).
     function ThemeToggle({ t, setTheme }) {
-      try { globalThis.__minimalUiMark?.('render:ThemeToggle'); } catch (error) {}
       const dark = useResolvedScheme() === 'dark';
       const label = typeof t === 'function' ? t(dark ? 'themeToLight' : 'themeToDark') : '';
       const ref = React.useRef(null);
@@ -2261,74 +2110,44 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         return false;
       }
     }
-    function installTaskNotifications(doc) {
+    function installTaskNotifications(doc, service) {
       const win = doc && doc.defaultView;
       if (!win || !doc.documentElement) return () => {};
-      const active = new Map();
-      const seenCards = new Set();
-      const CARD_SELECTOR = '[data-question-key],[data-plan-review-key],[data-approval-key]';
+      if (!service || typeof service.getSnapshot !== 'function' || typeof service.subscribe !== 'function') return () => {};
+      const previous = new Map();
+      const seenCards = new WeakSet();
       let primed = false;
-      const isRunning = (node) => node?.nodeType === 1 && node.hasAttribute('data-chat-running')
-        && !node.hasAttribute('data-holding') && node.getAttribute('aria-hidden') !== 'true';
-      const cardKind = (node) => {
-        if (node.hasAttribute('data-question-key')) return ['question', node.getAttribute('data-question-key')];
-        if (node.hasAttribute('data-plan-review-key')) return ['plan', node.getAttribute('data-plan-review-key')];
-        if (node.hasAttribute('data-approval-key')) return ['approval', node.getAttribute('data-approval-key')];
-        return null;
-      };
-      const hasPendingCard = (scope) => {
-        try { return scope.querySelector(CARD_SELECTOR) !== null; } catch (error) { return false; }
-      };
+      const background = () => doc.visibilityState !== 'visible' || !doc.hasFocus();
+      const kindOf = (pending) => pending?.kind === 'question' ? 'question'
+        : pending?.kind === 'plan-review' ? 'plan' : pending?.kind === 'approval' ? 'approval' : null;
       const scan = () => {
+        let snapshot;
+        try { snapshot = service.getSnapshot(); } catch { return; }
         const next = new Map();
-        for (const node of doc.querySelectorAll('[data-chat-running]')) {
-          if (!isRunning(node)) continue;
-          const scope = node.closest('[data-conversation-session]') || doc.body;
-          next.set(scope, (next.get(scope) || 0) + 1);
-        }
-        for (const node of doc.querySelectorAll(CARD_SELECTOR)) {
-          const info = cardKind(node);
-          if (!info) continue;
-          const token = info[1] ? info[0] + ':' + info[1] : node;
-          if (seenCards.has(token)) continue;
-          seenCards.add(token);
-          if (primed && (doc.visibilityState !== 'visible' || !doc.hasFocus())) sendTaskNotification(doc, info[0]);
-        }
-        for (const [scope, count] of active) {
-          if (count > 0 && !next.has(scope) && scope.isConnected) {
-            if (hasPendingCard(scope)) continue;
-            if (doc.visibilityState !== 'visible' || !doc.hasFocus()) sendTaskNotification(doc, 'done');
+        for (const [sessionId, status] of snapshot ?? []) {
+          // A partial snapshot is not a completion. A removed session drops out of next.
+          const running = typeof status?.running === 'boolean' ? status.running : previous.get(sessionId)?.running;
+          const pending = status?.pendingInteraction;
+          const key = pending?.key ?? pending;
+          next.set(sessionId, { running, key });
+          if (pending) {
+            if (!seenCards.has(pending) && previous.get(sessionId)?.key !== key) {
+              const kind = kindOf(pending);
+              if (primed && background() && kind) sendTaskNotification(doc, kind);
+            }
+            seenCards.add(pending);
+          }
+          if (primed && previous.get(sessionId)?.running === true && running === false && !pending && background()) {
+            sendTaskNotification(doc, 'done');
           }
         }
-        active.clear();
-        for (const [scope, count] of next) active.set(scope, count);
+        previous.clear();
+        for (const [id, value] of next) previous.set(id, value);
         primed = true;
       };
-      const touchesNotice = (node) => node?.nodeType === 1
-        && (node.matches?.('[data-chat-running]') || !!node.querySelector?.('[data-chat-running]')
-          || node.matches?.(CARD_SELECTOR) || !!node.querySelector?.(CARD_SELECTOR));
-      const observer = new win.MutationObserver((records) => {
-        for (const record of records) {
-          if (record.type === 'attributes') {
-            if (record.attributeName === 'data-chat-running' || record.attributeName === 'data-question-key'
-              || record.attributeName === 'data-plan-review-key' || record.attributeName === 'data-approval-key'
-              || record.target?.matches?.('[data-chat-running]') || record.target?.matches?.(CARD_SELECTOR)) {
-              scan();
-              return;
-            }
-          } else if (record.type === 'childList') {
-            for (const node of record.addedNodes) if (touchesNotice(node)) { scan(); return; }
-            for (const node of record.removedNodes) if (touchesNotice(node)) { scan(); return; }
-          }
-        }
-      });
-      observer.observe(doc.documentElement, {
-        childList: true, subtree: true, attributes: true,
-        attributeFilter: ['data-chat-running', 'data-holding', 'aria-hidden',
-          'data-question-key', 'data-plan-review-key', 'data-approval-key'],
-      });
+      const unsubscribe = service.subscribe(scan);
       scan();
-      return () => observer.disconnect();
+      return typeof unsubscribe === 'function' ? unsubscribe : () => {};
     }
     function TaskNotifySetting({ t }) {
       const win = typeof window !== 'undefined' ? window : null;
@@ -2364,15 +2183,11 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       };
       const hint = permission === 'denied' ? t('notifyDenied')
         : permission === 'unsupported' ? t('notifyUnsupported') : null;
-      const HostSwitch = ensureHostIcons()?.Switch;
-      const usableHostSwitch = HostSwitch && (typeof HostSwitch === 'function' || HostSwitch.$$typeof) ? HostSwitch : null;
-      const control = usableHostSwitch
-        ? React.createElement(usableHostSwitch, { checked, disabled, label: t('notifyTitle'), onChange: change })
-        : React.createElement('button', {
-            type: 'button', role: 'switch', 'aria-checked': checked, 'aria-label': t('notifyTitle'),
-            disabled, className: 'minimalui-notify-switch' + (checked ? ' is-on' : ''),
-            onClick: () => change(!checked),
-          }, React.createElement('span', { className: 'minimalui-notify-thumb', 'aria-hidden': 'true' }));
+      const control = React.createElement('button', {
+        type: 'button', role: 'switch', 'aria-checked': checked, 'aria-label': t('notifyTitle'),
+        disabled, className: 'minimalui-notify-switch' + (checked ? ' is-on' : ''),
+        onClick: () => change(!checked),
+      }, React.createElement('span', { className: 'minimalui-notify-thumb', 'aria-hidden': 'true' }));
       return React.createElement('div', { className: 'minimalui-notify-row', 'data-minimal-ui-notify': '' },
         React.createElement('div', { className: 'minimalui-notify-text' },
           React.createElement('div', { className: 'minimalui-notify-title' }, t('notifyTitle')),
@@ -3201,7 +3016,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       };
     }
     function MinimalUI() {
-      try { globalThis.__minimalUiMark?.('render:MinimalUI'); } catch (error) {}
       // Document-level capture listeners, installed once and disposed with the cell.
       React.useEffect(() => installSettingsDrag(document), []);
       // Keep the composer caret quiet while the box is empty (see installCaretQuiet).
@@ -4425,7 +4239,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           --mui-extra-label: ${label('guideOther')};
         } ${selected}`));
     }
-    bootMark('factory:plugin-ready');
     // Fold the desktop's Windows caption menubar (应用 / 编辑) into one hamburger icon whose
     // dropdown offers both menus. The desktop preload mounts an open-shadow-DOM host
     // [data-windows-menu] into this document; we restyle it from the page without touching
@@ -4864,19 +4677,19 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
       inject: ['slots', 'locale'],
       apply(ctx) {
         try {
-        bootMark('apply:enter', [typeof ctx.slots, typeof ctx.slots?.inject, typeof ctx.get, typeof ctx.effect, typeof ctx.locale?.register].join(','));
         ctx.effect(() => installUserMetaReveal());
         ctx.effect(() => installReadBody(document));
         ctx.effect(() => installInputMotion(document));
         ctx.effect(() => installReadProcess(document));
         ctx.effect(() => installReadTabs(document));
-        ctx.effect(() => installTaskNotifications(document));
+        ctx.inject(['uiSession', 'uiSession:sessionStatus'], scope => {
+          scope.effect(() => installTaskNotifications(document, scope.uiSession.sessionStatus));
+        });
         // Both sidebars open at their narrowest allowed width, and the resize handles
         // stay live: only the layout store's untouched startup values are replaced.
         ctx.effect(() => {
           let timer = 0;
           let tries = 0;
-          bootMark('step:1-sidebar');
           const settle = () => {
             timer = 0;
             const declared = ctx.slots.entries('root')[0]?.store;
@@ -4895,7 +4708,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
             if (timer) clearTimeout(timer);
           };
         });
-        bootMark('step:2-locale');
         for (const [language, dict] of Object.entries(dictionaries)) {
           ctx.effect(() => ctx.locale.register(statsNamespace, language, dict));
         }
@@ -4907,7 +4719,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           let timer = 0;
           let tries = 0;
           let release = null;
-          bootMark('step:3-theme-probe');
           const adopt = (snapshot) => {
             const next = snapshot?.active?.colorScheme === 'dark' ? 'dark' : 'light';
             if (next === resolvedScheme) return;
@@ -4930,7 +4741,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
             if (typeof release === 'function') release();
           };
         });
-        bootMark('step:4-footer-cell');
         ctx.slots.inject('sidebar.footer.action', () => ctx.slots.register({
           name: 'sidebar.footer.action', id: 'local-minimal-ui-theme-toggle', order: 10,
           locale: statsNamespace,
@@ -4941,7 +4751,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
             },
           }),
         }, ThemeToggle));
-        bootMark('step:5-overlay-cell');
         ctx.slots.inject('shell.overlay', () => ctx.slots.register({
           name: 'shell.overlay', id: 'local-minimal-ui', order: -100, locale: statsNamespace,
         }, NavigationUI));
@@ -4949,20 +4758,18 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           name: 'settings.general.group.notifications.item', id: 'local-minimal-ui-task-notify', order: 10,
           locale: statsNamespace,
         }, TaskNotifySetting));
-        bootMark('step:6-stats-cell');
         ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
           name: 'conversation.input.right', id: 'local-minimal-ui-stats', order: 100,
           locale: statsNamespace,
         }, StatsToolbar));
         // Its own cell: a shipped id is not replaceable from another plugin.
-        bootMark('step:7-dock-cells');
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
           name: 'conversation.input.dock', id: 'local-minimal-ui-todo', order: 0,
           locale: statsNamespace,
         }, TodoPanel));
-        // Renders nothing: it only adds the affordance inside the target message row.
-        ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
-          name: 'conversation.input.dock', id: 'local-minimal-ui-edit', order: 6,
+        // Per-durable-message action: the host owns its row, styling and lifetime.
+        ctx.slots.inject('conversation.chat.user-actions', () => ctx.slots.register({
+          name: 'conversation.chat.user-actions', id: 'local-minimal-ui-edit', order: 10,
           locale: statsNamespace,
         }, EditAffordance));
         // Renders nothing: it folds each edited-files card in the transcript.
@@ -4971,7 +4778,7 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           locale: statsNamespace,
         }, ChangesFold));
         // One observer covers all session headers, including panes without a composer.
-        ctx.effect(() => installHeaderCounts(document));
+        ctx.effect(() => installPresetTitle(document));
         // Resolve the session controller exactly as the host's slash-menu entry does.
         // A missing/retained-less scope must not break the dock: fall back to no controller.
         // Both services are probed for the same reason; the composer can mount long after
@@ -4982,7 +4789,6 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
           let disposeSlot = null;
           const find = () => {
             timer = 0;
-            bootMark('step:8-input-probe');
             const inputTriggers = peekService(ctx, 'inputTriggers');
             const sessions = peekService(ctx, 'sessions');
             if (inputTriggers === void 0 || sessions === void 0) {
@@ -5010,9 +4816,8 @@ ${actionButton}.minimalui-stat[data-warning]:enabled { color: var(--dsw-alias-st
         ctx.effect(() => installTranscriptAnchor(document));
         // Collapse the desktop Windows caption menubar (应用 / 编辑) into one hamburger icon.
         ctx.effect(() => installWindowsCaptionMenu());
-        bootMark('apply:exit');
         } catch (minimalUiError) {
-          bootMark('apply:throw ' + describeError(minimalUiError));
+          console.error('[minimal-ui ' + pluginVersion + '] apply:throw ' + describeError(minimalUiError));
           throw minimalUiError;
         }
       },
